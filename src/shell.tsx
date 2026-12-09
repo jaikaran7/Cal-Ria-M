@@ -20,7 +20,7 @@ const navigation=[
 const studios=['intelligence','research','agents','voice','automation','knowledge']
 const settings=['settings','admin','platform']
 const administrativePages=[{id:'settings',label:'Workspace settings',icon:Settings},{id:'admin',label:'Administration',icon:Building2},{id:'platform',label:'Platform admin',icon:ShieldCheck}]
-type MenuId='workspace'|'org'|'notifications'|'profile'|'create'|'recent'|'help'|''
+type MenuId='workspace'|'notifications'|'profile'|'create'|'recent'|'help'|''
 function readRoute(){const [page,record]=window.location.hash.slice(1).split('/');return {page:page||'dashboard',record:record||''}}
 export function Shell(){
  const state=useCRM()
@@ -29,7 +29,7 @@ export function Shell(){
  const t=templates[w.industry],d=db[w.id]
  const config=d.extra.settings as {brandName?:string;navAliases?:Record<string,string>}|undefined
  const [hydrated,setHydrated]=useState(false),[page,setPage]=useState('dashboard'),[record,setRecord]=useState('')
- const [menu,setMenu]=useState<MenuId>(''),[compact,setCompact]=useState(false),[mobile,setMobile]=useState(false),[search,setSearch]=useState(false),[query,setQuery]=useState(''),[ai,setAi]=useState(false),[editor,setEditor]=useState<'new'|'edit'|''>(''),[auth,setAuth]=useState(false),[toast,setToast]=useState('')
+ const [menu,setMenu]=useState<MenuId>(''),[compact,setCompact]=useState(true),[mobile,setMobile]=useState(false),[search,setSearch]=useState(false),[query,setQuery]=useState(''),[ai,setAi]=useState(false),[editor,setEditor]=useState<'new'|'edit'|''>(''),[auth,setAuth]=useState(false),[toast,setToast]=useState('')
  useEffect(()=>{
    void useCRM.persist.rehydrate()
    const update=()=>{const route=readRoute();setPage(route.page);setRecord(route.record)}
@@ -65,6 +65,7 @@ export function Shell(){
  const canPlatform=/owner|super|platform/i.test(role)
  const activeNavigation=navigation.map(group=>({...group,items:group.items.filter(([id])=>id==='dashboard'||((d.modules.includes(id)||id==='leads')&&(!['Viewer','Agent'].includes(role)||!['automation','agents','marketing'].includes(id))))}))
  const links=[...activeNavigation.flatMap(g=>g.items.map(([id,label,icon])=>({id,label:config?.navAliases?.[id]||labels[id]||label,icon}))),...administrativePages.filter(p=>p.id==='settings'||(p.id==='admin'&&canAdmin)||(p.id==='platform'&&canPlatform))]
+ const pinned=['dashboard','leads','deals','contacts','tasks','calendar','inbox']
  const visiblePage=links.some(l=>l.id===page)?page:'dashboard'
  const title=links.find(l=>l.id===visiblePage)?.label??'Overview'
  const go=(id:string,recordId='')=>{
@@ -90,22 +91,27 @@ export function Shell(){
  return <div className={`app-shell ${compact?'sidebar-compact':''}`}>
   {mobile&&<button className="mobile-scrim" aria-label="Close navigation" onClick={()=>setMobile(false)}/>}
   <aside className={`sidebar ${mobile?'sidebar-open':''}`}>
-   <div className="brand"><span className="brand-mark"><Grid2X2 size={19} strokeWidth={2.4}/></span><div><strong>Cal-Ria-M</strong><small>CALIBERONT TECHNOLOGIES</small></div><button className="icon-button collapse" onClick={()=>setCompact(!compact)} aria-label={compact?'Expand sidebar':'Collapse sidebar'}><PanelLeftClose size={17}/></button></div>
-   <div className="sidebar-selector" data-popover>
-     <button className="workspace-select" onClick={()=>toggleMenu('workspace')} aria-expanded={menu==='workspace'} aria-label="Switch workspace"><span className="workspace-mark"><Building2 size={17}/></span><span className="workspace-label"><strong>{config?.brandName||w.name}</strong><small>{w.org}</small></span><ChevronsUpDown className="select-arrow" size={15}/></button>
-     {menu==='workspace'&&<div className="popup sidebar-popup"><div className="popup-label">Workspaces</div>{workspaces.map(x=><button key={x.id} onClick={()=>switchWorkspace(x.id)}><Building2 size={16}/><span>{x.name}<small>{x.org}</small></span>{w.id===x.id&&<Check size={15}/>}</button>)}<button onClick={()=>{setMenu('');setAuth(true)}}><Plus size={16}/> Set up a workspace</button></div>}
-   </div>
+   <button className="brand-mark rail-brand" aria-label="Cal-Ria-M overview" onClick={()=>go('dashboard')}><Grid2X2 size={20} strokeWidth={2.2}/></button>
    <nav className="sidebar-nav" aria-label="Main navigation">
-    {activeNavigation.map(group=><div className="nav-group" key={group.name}><div className="nav-label">{group.name}</div>{group.items.map(([id,label,Icon])=><button className={`nav-item ${visiblePage===id?'active':''}`} key={id} title={labels[id]||label} aria-current={visiblePage===id?'page':undefined} onClick={()=>go(id)}><Icon size={17}/><span>{config?.navAliases?.[id]||labels[id]||label}</span>{id==='inbox'&&<i/>}</button>)}</div>)}
+    {activeNavigation.map(group=><div className="nav-group" key={group.name}><div className="nav-label">{group.name}</div>{group.items.map(([id,label,Icon])=>{
+     const name=config?.navAliases?.[id]||labels[id]||label
+     return <button className={`nav-item ${visiblePage===id?'active':''} ${pinned.includes(id)?'rail-pinned':'rail-secondary'}`} key={id} aria-label={name} data-tip={name} aria-current={visiblePage===id?'page':undefined} onClick={()=>go(id)}><Icon size={18}/><span>{name}</span>{id==='inbox'&&<i/>}</button>
+    })}</div>)}
    </nav>
-   <div className="sidebar-footer"><button className={`nav-item ${visiblePage==='settings'?'active':''}`} onClick={()=>go('settings')} title="Settings"><Settings size={17}/><span>Settings</span></button><button className="nav-item" title="Help and shortcuts" onClick={()=>setMenu('help')}><CircleHelp size={17}/><span>Help & shortcuts</span></button></div>
+   <div className="sidebar-footer">
+    <button className={`nav-item rail-expand ${!pinned.includes(visiblePage)&&visiblePage!=='settings'?'branch-active':''}`} aria-label={compact?'Expand navigation':'Collapse navigation'} aria-expanded={!compact} data-tip={compact?'All modules':'Collapse navigation'} onClick={()=>setCompact(!compact)}><PanelLeftClose size={18}/><span>Collapse navigation</span></button>
+    <button className={`nav-item ${visiblePage==='settings'?'active':''}`} onClick={()=>go('settings')} aria-label="Settings" data-tip="Settings"><Settings size={18}/><span>Settings</span></button>
+    <button className="nav-item" aria-label="Help & shortcuts" data-tip="Help & shortcuts" onClick={()=>setMenu('help')}><CircleHelp size={18}/><span>Help & shortcuts</span></button>
+   </div>
   </aside>
   <div className="work-area">
    <header className="topbar">
-     <button aria-label="Open navigation" className="icon-button mobile-toggle" onClick={()=>setMobile(!mobile)}><Menu size={20}/></button>
-     <div className="crumbs" data-popover><button className="org-crumb" aria-expanded={menu==='org'} onClick={()=>toggleMenu('org')}><span>{w.org}</span><ChevronDown size={13}/></button><ChevronRight size={13}/><span>{title}</span>{lead&&<><ChevronRight size={13}/><span>{lead.name}</span></>}
-      {menu==='org'&&<div className="popup crumb-popup"><div className="popup-label">Organisations</div>{[...new Set(workspaces.map(x=>x.org))].map(org=><button key={org} onClick={()=>chooseOrg(org)}><Building2 size={15}/>{org}{org===w.org&&<Check size={14}/>}</button>)}</div>}
-     </div>
+     <button aria-label="Open navigation" aria-expanded={mobile} className="icon-button mobile-toggle" onClick={()=>setMobile(!mobile)}><Menu size={20}/></button>
+     <div className="header-context"><strong className="wordmark">Cal-Ria-M</strong>   <div className="sidebar-selector" data-popover>
+     <button className="workspace-select" onClick={()=>toggleMenu('workspace')} aria-expanded={menu==='workspace'} aria-label="Switch workspace"><span className="workspace-mark"><Building2 size={17}/></span><span className="workspace-label"><strong>{config?.brandName||w.name}</strong><small>{w.org}</small></span><ChevronsUpDown className="select-arrow" size={15}/></button>
+     {menu==='workspace'&&<div className="popup sidebar-popup"><div className="popup-label">Workspaces</div>{workspaces.map(x=><button key={x.id} onClick={()=>switchWorkspace(x.id)}><Building2 size={16}/><span>{x.name}<small>{x.org}</small></span>{w.id===x.id&&<Check size={15}/>}</button>)}<button onClick={()=>{setMenu('');setAuth(true)}}><Plus size={16}/> Set up a workspace</button><div className="popup-label">Organisations</div>{[...new Set(workspaces.map(x=>x.org))].map(org=><button key={org} onClick={()=>chooseOrg(org)}><Building2 size={15}/>{org}{org===w.org&&<Check size={14}/>}</button>)}</div>}
+   </div>
+<div className="crumbs" aria-label="Current location"><ChevronRight size={13}/><span>{title}</span>{lead&&<><ChevronRight size={13}/><span>{lead.name}</span></>}</div></div>
      <div className="top-actions">
       <button className="search-trigger" onClick={openSearch} aria-label="Search and command palette"><Search size={16}/><span>Search anything…</span><kbd>⌘ K</kbd></button>
       <div className="top-pop" data-popover><button className="icon-button" title="Quick create" aria-label="Quick create" aria-expanded={menu==='create'} onClick={()=>toggleMenu('create')}><Plus size={20}/></button>{menu==='create'&&<div className="popup"><div className="popup-label">Quick create</div><button onClick={openCreate}><Users size={16}/> New {t.lead.toLowerCase()}</button><button onClick={()=>go('tasks')}><ListTodo size={16}/> Open tasks</button><button onClick={()=>go('quotes')}><FileText size={16}/> Open quotations</button></div>}</div>

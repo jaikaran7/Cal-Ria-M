@@ -25,3 +25,13 @@ Chrome desktop and a 390 px mobile viewport were exercised, including dark mode.
 | Targeted studio, settings and operations smoke checks | Passed for the scenarios above |
 
 The record-to-task test also verifies that an existing seeded task survives the write and that demo Viewer access can be restored to Owner through the accessible profile control.
+
+## Syntrix-inspired redesign
+
+The redesign was compared visually with the exact Orbix Studio shot. Cal-Ria-M retains a separate module layout and CRM workflows while adopting the reference's cool canvas, light panels, compact circular navigation, cobalt pill controls, coloured metric stack and curved chart styling. [Reference design](https://dribbble.com/shots/27440251-Fintech-Banking-Dashboard-UI-Design)
+
+Ten Playwright tests passed across the full route run and the separate industry-template run. It checked 24 route and record views in Chrome at 1440, 820 and 390 px, for 72 rendered views, with zero page exceptions or page-level horizontal overflow. The review led to a seven-column mobile calendar, shorter scrollable lists in mobile studios, and compact controls in narrow headers. Wide tables and kanban columns retain deliberate scrolling inside their panels.
+
+The inherited regression tests covered record CRUD, pipeline drops, follow-up creation, workspace isolation, CSV and viewer permissions. New checks exercised rail expansion, organisation and workspace switches, and mobile inbox, Copilot and sign-in dialogs. Strict TypeScript, lint and the production build passed. The viewport sweep covered the general-business workspace. A separate browser test applied all 11 templates and checked their lead forms and enabled catalogue labels. Cross-browser and formal assistive-technology testing remain outside this QA pass.
+
+[Desktop route review](screenshots/route-review-desktop.jpg) · [Tablet route review](screenshots/route-review-tablet.jpg) · [Mobile route review](screenshots/route-review-mobile.jpg)

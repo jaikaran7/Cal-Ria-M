@@ -18,7 +18,7 @@
 .studio th, .studio td, .studio-dialog th, .studio-dialog td { white-space: nowrap; padding: 10px 14px; border-bottom: 1px solid var(--border, #d6dce2); }
 .studio th, .studio-dialog th { font-weight: 600; }
 .studio td small, .studio-list-button small, .studio-history small, .studio-copilot small { display: block; font-size: 11px; opacity: .75; margin-top: 3px; white-space: normal; overflow-wrap: anywhere; }
-.studio-status { display: inline-block; border-radius: 4px; background: color-mix(in srgb, currentColor 7%, transparent); padding: 3px 6px; font-size: 11px; white-space: nowrap; }
+.studio-status { display: inline-block; border-radius: var(--radius-control); background: color-mix(in srgb, currentColor 7%, transparent); padding: 3px 6px; font-size: 11px; white-space: nowrap; }
 .studio-status.green { color: var(--studio-green, #087455); background: color-mix(in srgb, currentColor 12%, transparent); }
 .studio-status.amber { color: var(--studio-amber, #854600); background: color-mix(in srgb, currentColor 12%, transparent); }
 :is(.dark,[data-theme=dark]) { --studio-green: #6cdeae; --studio-amber: #f4ba76; }
@@ -29,9 +29,9 @@
 .studio-split { display: grid; grid-template-columns: minmax(200px, 29%) minmax(0, 1fr); align-items: start; gap: 14px; }
 .studio-stack { display: grid; gap: 6px; min-width: 0; }
 .studio-section > .studio-stack { padding: 8px; }
-.studio-list-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 9px 10px; text-align: left; width: 100%; border: 1px solid transparent; border-radius: 5px; font-size: 13px; }
+.studio-list-button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 9px 10px; text-align: left; width: 100%; border: 1px solid transparent; border-radius: var(--radius-control); font-size: 13px; }
 .studio-list-button:is(:hover,[aria-pressed=true]), .studio-flow-node:is(:hover,[aria-pressed=true]) { border-color: var(--border, #d6dce2); background: color-mix(in srgb, currentColor 6%, transparent); }
-.studio-dialog { margin: auto; color: inherit; background: var(--surface, var(--panel, Canvas)); width: min(610px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--border, #d6dce2); border-radius: 9px; overflow: auto; box-shadow: 0 14px 52px #17243d38; }
+.studio-dialog { margin: auto; color: inherit; background: var(--surface, var(--panel, Canvas)); width: min(610px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--border, #d6dce2); border-radius: var(--radius-panel); overflow: auto; box-shadow: 0 14px 52px #17243d38; }
 .studio-dialog::backdrop { background: #0d142766; }
 .studio-dialog > header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border, #d6dce2); }
 .studio-dialog-content { padding: 16px; display: grid; gap: 13px; font-size: 13px; }
@@ -39,10 +39,10 @@
 .studio-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
 .studio label:not(.studio-search,.studio-inline), .studio-dialog label:not(.studio-file) { display: grid; gap: 5px; min-width: 0; font-size: 12px; font-weight: 550; }
 .studio label.studio-check, .studio-dialog label.studio-check { display: flex; align-items: center; }
-.studio :is(input,select,textarea):not([type=checkbox]), .studio-dialog :is(input,select,textarea):not([type=checkbox]) { min-width: 0; min-height: 32px; color: inherit; background: transparent; border: 1px solid var(--border, #d6dce2); padding: 5px 8px; border-radius: 5px; font-size: 13px; }
+.studio :is(input,select,textarea):not([type=checkbox]), .studio-dialog :is(input,select,textarea):not([type=checkbox]) { min-width: 0; min-height: 32px; color: inherit; background: transparent; border: 1px solid var(--border, #d6dce2); padding: 5px 8px; border-radius: var(--radius-control); font-size: 13px; }
 .studio select option, .studio-dialog select option { color: CanvasText; background: Canvas; }
 .studio textarea, .studio-dialog textarea { min-height: 70px; resize: vertical; }
-.studio-inset { border: 1px solid var(--border, #d6dce2); padding: 11px 12px; border-radius: 6px; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
+.studio-inset { border: 1px solid var(--border, #d6dce2); padding: 11px 12px; border-radius: var(--radius-control); font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 .studio-inset > :is(p,details,.table-wrap,.studio-inset) { margin: 8px 0; }
 .studio-inset summary { cursor: pointer; }
 .studio-facts { display: grid; grid-template-columns: minmax(95px, 35%) minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 13px; }
@@ -58,7 +58,7 @@
 .studio-flow-config { padding: 16px; border-left: 1px solid var(--border, #d6dce2); display: grid; align-content: start; gap: 10px; min-width: 0; }
 .studio-flow-config h3 { font-size: 14px; }
 .studio-flow-canvas { height: 355px; overflow: hidden; }
-.studio-flow-node { display: grid; gap: 8px; width: 100%; min-height: 72px; padding: 10px; text-align: left; border: 1px solid var(--border, #d6dce2); background: var(--surface, var(--panel, Canvas)); border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.studio-flow-node { display: grid; gap: 8px; width: 100%; min-height: 72px; padding: 10px; text-align: left; border: 1px solid var(--border, #d6dce2); background: var(--surface, var(--panel, Canvas)); border-radius: var(--radius-control); font-size: 13px; overflow-wrap: anywhere; }
 .studio-flow-node span { font-size: 11px; }
 .studio-transcript { font-size: 13px; padding-left: 25px; }
 .studio-transcript li { padding: 5px; }
@@ -93,6 +93,6 @@
 .studio-copilot-body .table-wrap { max-width: 100%; }
 .studio-copilot-body td { white-space: normal; overflow-wrap: anywhere; }
 .studio-copilot-form .studio-actions { min-width: 0; max-width: 100%; }
-.studio-file { position: relative; min-height: 32px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 5px; white-space: nowrap; cursor: pointer; }
+.studio-file { position: relative; min-height: 32px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-control); white-space: nowrap; cursor: pointer; }
 .studio-file:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 .studio-file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }

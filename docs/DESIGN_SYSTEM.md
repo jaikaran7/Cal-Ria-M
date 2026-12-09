@@ -1,14 +1,20 @@
 # Design system
 
-Cal-Ria-M uses a neutral slate palette and a restrained teal accent. Shared light and dark tokens live in app/globals.css. Semantic tokens define background, surface, text, muted text, border, accent and danger. Reserved stage colors supplement text labels.
+Cal-Ria-M uses cool-grey canvas, white surface layers and a cobalt accent. A floating icon rail separates frequent CRM destinations from the expanded module list. Current routes, workspace labels and action menus remain contextual. The rail gives icon controls accessible names and focus or hover tooltips.
+
+The visual reference is Orbix Studio's Syntrix dashboard. Cal-Ria-M adapts its circular navigation, pill-shaped actions, asymmetric surfaces, blue and warm accent palette, and curved chart treatment. The CRM uses its own layout and record workflows. [Orbix Studio reference](https://dribbble.com/shots/27440251-Fintech-Banking-Dashboard-UI-Design)
 
 | Element | Default |
 | --- | --- |
-| Workspace typography | 13 px, system sans-serif stack |
-| Page and panel headings | 29 px and 15 px |
-| Compact controls | 34 px minimum height |
-| Panels and inputs | 9 px and 6 px radii |
-| Desktop navigation | 226 px, collapsible |
-| App header | 61 px |
+| Typography | Self-hosted variable Manrope, 13 px base |
+| Page headings | 25–34 px with viewport scaling |
+| Accent | Cobalt `#3751E6` |
+| Light canvas and ink | `#EFF0F3` and `#1B191A` |
+| Large surfaces | 18 px radius and a light edge or shadow |
+| Actions and status badges | Pill geometry, 36 px standard action height |
+| Navigation | Compact floating rail, full module list when expanded, drawer on tablet and mobile |
+| Analytics | Asymmetric chart and KPI stack, data-derived curves, restrained area fill, comparison color and hover tooltip |
 
-Tables are compact, scroll horizontally when needed and expose named selection and sort controls. Forms use labels and report validation errors in context. Core and authentication dialogs use native modal focus handling. Pipeline cards support a keyboard-accessible stage selector alongside drag and drop. Reduced-motion preference minimizes transitions. Navigation becomes an overlay at tablet widths.
+Theme tokens live in `app/design-system.css`. Shared panel, action, table, form, dialog and tab treatments are consumed by the core CRM, operational modules, AI studios and administration. Feature styles retain interaction-specific arrangements such as the inbox columns and workflow editor. New views can compose the shared `panel`, `button`, `badge`, `table-wrap`, `segmented` and `form-grid` classes.
+
+Native dialogs retain browser modal focus handling. Data-heavy panes scroll within their own surfaces. The month calendar fits all seven columns on mobile. Motion is limited to control transitions and respects reduced-motion preferences. Manrope is bundled under the SIL Open Font License.
