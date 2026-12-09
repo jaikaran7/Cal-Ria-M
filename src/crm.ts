@@ -62,7 +62,8 @@ function initial(workspace:Workspace,seed=true):WorkspaceData {
       const detail=workspace.industry==='real'?['2 BHK','3 BHK','3 BHK with study'][segment]:'Discuss during consultation'
       custom[field.id]=field.type==='date'?new Date(stamp+(i%12+1)*86400000).toISOString().slice(0,10):index===0?requirements[segment]:detail
     }
-    return {id:`${workspace.id}-${i}`,name,company:workspace.industry==='general'?companies[i%companies.length]:workspace.org,email:name.toLowerCase().replace(' ','.')+'@example.com',phone:`+91 90000 ${10000+i}`,stage:t.stages[[0,2,1,3,2,4,1,0][i%8]],owner:owners[i%4],source,value:(65000+(i*37000)%430000)*(workspace.industry==='real'?18:1),intent:45+(i*13)%55,risk:(i*17)%76,verified:i%4!==0,created,tags:[['Inbound','Priority','Partner'][i%3]],custom,activity:[{id:`seed-${i}`,text:`Received via ${source}`,date:created}]}
+    const realEstateStages=[0,1,2,3,4,5,6,7,8,9,10,11,0,2,4,6,8,9,1,3,5,7,9,10]
+    return {id:`${workspace.id}-${i}`,name,company:workspace.industry==='general'?companies[i%companies.length]:workspace.org,email:name.toLowerCase().replace(' ','.')+'@example.com',phone:`+91 90000 ${10000+i}`,stage:workspace.industry==='real'?t.stages[realEstateStages[i%realEstateStages.length]]:t.stages[[0,2,1,3,2,4,1,0][i%8]],owner:owners[i%4],source,value:(65000+(i*37000)%430000)*(workspace.industry==='real'?18:1),intent:45+(i*13)%55,risk:(i*17)%76,verified:i%4!==0,created,tags:[['Inbound','Priority','Partner'][i%3]],custom,activity:[{id:`seed-${i}`,text:`Received via ${source}`,date:created}]}
   }):[]
   return {leads,stages:[...t.stages],fields:t.fields,modules:[...t.modules],extra:{}}
 }

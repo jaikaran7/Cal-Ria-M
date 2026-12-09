@@ -38,7 +38,33 @@ function seed():Estate{
  }))
  return {projects:projectSamples,units,captures:{},requirements:{},shortlists:{},visits:[],reservations:[],agents:owners.map((name,i)=>({id:'agent-'+i,name,language:['Telugu','Hindi','English','Telugu'][i],locations:['Kokapet','Tellapur','Shankarpally','Hyderabad'][i],projectId:projectSamples[i%3].id,hours:'09:00–18:00',capacity:20,available:true,commission:1.5,partner:i===3?'Deccan Property Network':'In-house'})),assignment:'Round-robin',rules:triggers.map((name,i)=>({id:'rule-'+i,name,enabled:[0,2,4,5,7].includes(i),template:i===0?'Thank you for your interest. May we confirm your preferred location and budget range?':i===5?'A quick reminder for your confirmed site visit. Reply if you need another time.':name+' · please contact our property desk.',language:'English',hours:'09:00–18:00',max:2,delay:i===0?40:i===3?172800:600,consent:true,handover:'Assign to the agent when the customer requests help'})),executions:[],connectors:providers.map(name=>({name,direction:'Inbound',mapping:'name → name\nphone → phone\nproject → projectId',history:[]})),calls:[],weights:{budget:35,location:25,type:20,requirements:20}}
 }
-export function estate(d:WorkspaceData):Estate{return (d.extra.realEstate as Estate|undefined)??seed()}
+function demoSeed(d:WorkspaceData):Estate{
+ const e=seed(),leads=d.leads
+ const dates=(offset:number)=>new Date(Date.now()+offset*86400000).toISOString()
+ const stageOf=(lead:Lead)=>d.stages.indexOf(lead.stage)
+ const leadAt=(stage:string,index:number)=>leads.filter(l=>l.stage===stage)[index]
+ for(const lead of leads){
+  const locality=lead.custom['preferred-locality']||['Kokapet','Tellapur','Shankarpally'][leads.indexOf(lead)%3]
+  const source=lead.source==='Meta Ads'?'Meta Lead Ads':lead.source==='Website'?'Website forms':lead.source==='Google Ads'?'Google Ads':lead.source==='WhatsApp'?'WhatsApp':lead.source==='Referral'?'Property portals':'Manual entry'
+  e.captures[lead.id]={leadId:lead.id,source,campaign:source==='Meta Lead Ads'?'Hyderabad homes · Q4':source==='Google Ads'?'Kokapet search · Q4':'',adSet:source==='Meta Lead Ads'?'Families · West Hyderabad':'',ad:source==='Meta Lead Ads'?'Cedar Heights walkthrough':'',utm:`source=${source.toLowerCase().replaceAll(' ','_')}&medium=paid`,projectId:['cedar','vana','aranya'][leads.indexOf(lead)%3],consent:leads.indexOf(lead)%5!==4,optOut:false,responded:stageOf(lead)>=2,messages:stageOf(lead)>=2?[{id:`msg-${lead.id}`,date:lead.created,direction:'Outgoing',text:'Thank you for your interest. Which location and budget range should we focus on?'}]:[],assignment:[{date:lead.created,owner:lead.owner,reason:leads.indexOf(lead)%3===0?'Round-robin':'Project-based'}]}
+  if(stageOf(lead)>=2)e.requirements[lead.id]={transaction:'Buy',type:lead.custom['unit-preference']?.toLowerCase().includes('plot')?'Open venture':'Apartment',locations:locality,min:7500000,max:16500000,bhk:lead.custom['unit-preference']?.includes('3')?'3':'2',area:1250,facing:'',amenities:'',possession:'2029-12-31',timeline:stageOf(lead)>5?'Within 3 months':'Within 6 months',finance:'Home loan',visit:'Weekends',intent:lead.intent,evidence:lead.activity[0]?.text??'Customer shared this requirement during simulated qualification.'}
+ }
+ const scheduled=leadAt('Site Visit Scheduled',0),completed=leadAt('Site Visit Completed',0),negotiating=leadAt('Negotiation',0)
+ const available=e.units.filter(u=>u.status==='Available')
+ if(scheduled&&available[0])e.visits.push({id:'demo-visit-today',leadId:scheduled.id,unitId:available[0].id,agent:scheduled.owner,token:'demo-visit-today',slots:[dates(0).slice(0,16),dates(1).slice(0,16)],slot:dates(0).slice(0,16),location:e.projects.find(p=>p.id===available[0].projectId)?.location??'Hyderabad',status:'Confirmed',feedback:'',created:dates(-1)})
+ if(completed&&available[3])e.visits.push({id:'demo-visit-complete',leadId:completed.id,unitId:available[3].id,agent:completed.owner,token:'demo-visit-complete',slots:[dates(-1).slice(0,16)],slot:dates(-1).slice(0,16),location:e.projects.find(p=>p.id===available[3].projectId)?.location??'Hyderabad',status:'Completed',feedback:'Interested in the east-facing layout. Requested a cost sheet.',created:dates(-2)})
+ if(negotiating&&available[2])e.visits.push({id:'demo-visit-followup',leadId:negotiating.id,unitId:available[2].id,agent:negotiating.owner,token:'demo-visit-followup',slots:[dates(2).slice(0,16)],slot:dates(2).slice(0,16),location:e.projects.find(p=>p.id===available[2].projectId)?.location??'Hyderabad',status:'Confirmed',feedback:'',created:dates(-3)})
+ const acceptedLead=leads[4],reservedUnit=e.units.find(u=>u.id==='cedar-1')
+ if(acceptedLead&&reservedUnit){
+  const quoteId='demo-quote-'+acceptedLead.id
+  e.reservations=[{id:'demo-reservation-accepted',quoteId,unitId:reservedUnit.id,leadId:acceptedLead.id,expiry:day(7),created:dates(-1),status:'Reserved',paid:0,total:reservedUnit.price,events:[]}]
+  e.units=put(e.units,unitHistory(reservedUnit,'Reserved','Reserved from Q-D004 · accepted demo cost sheet'))
+ }
+ e.executions=leads.slice(0,5).map((lead,i)=>({id:`demo-rule-${i}`,leadId:lead.id,ruleId:i===4?'rule-3':'rule-0',date:lead.created,status:i===4?'Skipped':'Simulated delivery',detail:i===4?'Outside business hours · queued for the next window':'Acknowledgement sent in '+(35+i*7)+' seconds',seconds:35+i*7}))
+ e.calls=leads.filter(l=>stageOf(l)>=3).slice(0,3).map((lead,i)=>({id:`demo-call-${i}`,leadId:lead.id,date:lead.created,duration:142+i*37,outcome:['Qualified · visit requested','Callback scheduled','Interested · shared brochure'][i],notes:'Customer asked about possession and payment milestones.',transcript:'Agent: Which location works best for you? Customer: Kokapet, preferably near the ORR. Agent: I will share two available options.',followUp:dates(i+1).slice(0,10)}))
+ return e
+}
+export function estate(d:WorkspaceData):Estate{return (d.extra.realEstate as Estate|undefined)??demoSeed(d)}
 export function transact<T>(scope:TenantScope,action:(e:Estate,d:WorkspaceData)=>{e:Estate;value:T;data?:WorkspaceData},publicAction=false):T{
  const {data,workspace,state}=read(scope)
  if(workspace.industry!=='real')throw Error('Switch to a real estate workspace.')

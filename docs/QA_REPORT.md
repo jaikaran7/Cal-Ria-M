@@ -1,5 +1,24 @@
 # QA report
 
+## Product UX refinement — 9 December 2026
+
+The final local optimized build was served on loopback at `http://127.0.0.1:3016`. Chromium screenshots were inspected for the real-estate overview, property matching, inventory floor matrix, property cost sheet, product walkthrough and mobile dashboard/walkthrough.
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript (`npm run typecheck`) | Passed |
+| ESLint (`npm run lint`) | Passed |
+| Optimized production build (`CRM_BUILD_DIR=.next-refinement npm run build`) | Passed |
+| Playwright against optimized build | 20 passed, 0 failed |
+| Route viewport sweep | Desktop, laptop, tablet and mobile; route coverage included all CRM views and industry forms |
+| Product UX checks | Dashboard metrics/nav, demo routing/reset, mobile overflow, real-estate lead-to-sale, connector state, CRM CRUD, workspace isolation, forms, quotations and responsive inbox |
+
+The successful real-estate workflow covered a new enquiry, duplicate check, simulated response, qualification, available-property matching, property sharing, customer site booking, reminder, visit completion, cost sheet edits, approval, simulated delivery/acceptance, reservation, payment, booking, deal close and inventory/dashboard refresh. The initial browser run failed because sandbox permissions prevented the loopback server from binding; rerunning with the approved local-network permission passed. A stale test assertion for the retired “Closed deals” metric was updated to verify the redesigned live “Sales value” measure.
+
+Visual evidence: [before](screenshots/refinement/real-estate-overview-before.png) · [after](screenshots/refinement/real-estate-overview-after.png) · [mobile](screenshots/refinement/real-estate-overview-mobile.png) · [matching](screenshots/real-estate/matching.png) · [floor matrix](screenshots/refinement/inventory-floor-matrix.png) · [cost sheet](screenshots/refinement/property-cost-sheet.png) · [walkthrough](screenshots/refinement/product-walkthrough.png).
+
+Remaining limits: Chromium only, no screen-reader test, and no real providers, calls, messages, payments or external integrations. Mock local-storage state and simulated approvals are not production security or concurrent inventory controls.
+
 The prototype uses simulated behaviour for all data and integrations. Browser verification runs against localhost with an isolated Chromium context. This report records checks as they finish.
 
 ## Browser coverage

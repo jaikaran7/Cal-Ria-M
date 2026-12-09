@@ -32,6 +32,7 @@ export function seedOperations(people: Person[], owners: string[], industry: str
     tasks: [
       record("task-a", "Confirm next appointment", { owner: owners[0], status: "Open", date: day(), kind: "Appointment", priority: "High", customer: first?.id || "", reminder: "30 minutes before", recurrence: "Once" }),
       record("task-b", "Share revised estimate", { owner: owners[1] || owners[0], status: "Open", date: day(2), kind: "Follow-up", priority: "Normal", customer: second?.id || "", reminder: "On due date", recurrence: "Once" }),
+      ...(industry === "real" ? [record("task-d-overdue", "Follow up on Cedar Heights shortlist", { owner: owners[2] || owners[0], status: "Open", date: day(-1), kind: "Follow-up", priority: "High", customer: third?.id || "", reminder: "On due date", recurrence: "Once" })] : []),
       record("task-c", "Review new enquiries", { owner: owners[0], status: "Done", date: day(-1), kind: "Task", priority: "Normal", customer: third?.id || "", reminder: "On due date", recurrence: "Weekly" })
     ],
     catalog: [

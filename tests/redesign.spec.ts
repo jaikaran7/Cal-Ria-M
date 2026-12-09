@@ -39,10 +39,12 @@ for(const [device,width,height] of viewports){
  })
 }
 
-test('floating rail expands and preserves workspace and organisation switching',async({page})=>{
+test('labeled sidebar collapses and preserves workspace and organisation switching',async({page})=>{
  await page.goto('/')
  const nav=page.getByRole('navigation',{name:'Main navigation'})
  await expect(nav.getByRole('button',{name:'Overview',exact:true})).toHaveAttribute('aria-current','page')
+ await expect(nav.getByRole('button',{name:'Research studio'})).toBeVisible()
+ await page.getByRole('button',{name:'Collapse navigation'}).click()
  await expect(nav.getByRole('button',{name:'Research studio'})).toBeHidden()
  await page.getByRole('button',{name:'Expand navigation'}).click()
  await nav.getByRole('button',{name:'Research studio'}).click()

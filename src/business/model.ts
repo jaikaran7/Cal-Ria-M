@@ -63,12 +63,18 @@ function demoHistory(data:WorkspaceData,workspace:Workspace) {
  }))
  const opsSeed=seedOperations(data.leads,owners,workspace.industry)
  const sample=opsSeed.catalog,fixtureTax=Number(opsSeed.quotes[0].tax)
- const states:QuoteState[]=['Pending approval','Approved','Sent','Accepted']
- const quotes:Quote[]=data.leads.slice(1,5).map((lead,i)=>{
+ const states:QuoteState[]=['Pending approval','Approved','Sent','Accepted','Accepted']
+ const quoteLeads=data.leads.slice(1,workspace.industry==='real'?6:5)
+ const quotes:Quote[]=quoteLeads.map((lead,i)=>{
    const id='demo-quote-'+lead.id, state=states[i],item=sample[i%sample.length]
    const draft=createDraft(lead)
-   draft.title=item.title+' · '+lead.name;draft.requirements='Illustrative demo scope. Confirm delivery dates with the assigned owner.'
-   draft.packages=[{id:id+'-standard',name:'Standard',warranty:'As stated in the verified contract',lines:[{...blankLine(),id:id+'-line',description:item.title,specification:item.attributes,quantity:i===3?2:1,rate:Number(item.amount),tax:fixtureTax,priceSource:'Reviewed demonstration fixture · v1'}]}]
+   const demoUnitIndex=[0,1,3,1,5][i]
+   const demoUnit=demoUnitIndex===undefined?undefined:{unitId:`cedar-${demoUnitIndex}`,unitName:demoUnitIndex<3?String(101+demoUnitIndex):String(100+Math.floor(demoUnitIndex/3)*100+demoUnitIndex%3+1),area:1320+(demoUnitIndex%3)*210,price:9800000+demoUnitIndex*270000}
+   const property=workspace.industry==='real'&&demoUnit?{...demoUnit,projectName:'Cedar Heights',measure:'sq ft' as const}:undefined
+   draft.title=property?`Cedar Heights · ${property.unitName} cost sheet · ${lead.name}`:item.title+' · '+lead.name
+   draft.requirements=property?'Kokapet, Hyderabad · 1,320 sq ft · 2 BHK · illustrative demo rate. Confirm charges and tax with the owner.':'Illustrative demo scope. Confirm delivery dates with the assigned owner.'
+   draft.property=property
+   draft.packages=[{id:id+'-standard',name:'Standard',warranty:'As stated in the verified contract',lines:[{...blankLine(),id:id+'-line',description:property?'Base property price':item.title,specification:property?`Cedar Heights · Unit ${property.unitName} · ${property.area} sq ft`:item.attributes,quantity:1,rate:property?property.price:Number(item.amount),tax:property?0:fixtureTax,priceSource:property?'Reviewed inventory base price · illustrative, tax requires owner review':'Reviewed demonstration fixture · v1'}]}]
    const created=lead.created, delivered=state==='Sent'||state==='Accepted'
    const events=[{date:created,actor,message:'Demo draft submitted',version:1}]
    if(state!=='Pending approval')events.push({date:created,actor,message:'Demo owner approval recorded',version:1})

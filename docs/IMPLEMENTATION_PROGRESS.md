@@ -2,7 +2,7 @@
 
 | Area | Demonstrable |
 | --- | --- |
-| Shell | Responsive navigation, workspace and organisation switching, command palette, quick create, notifications, recent records, favourites, theme and Copilot |
+| Shell | One labeled primary sidebar, workspace and organisation switching, command palette, quick create, notifications, recent records, favourites, theme, Copilot and a presenter guide |
 | Core CRM | Dashboard filters and reports, lead table/list/board, changes across pipeline and lead views, lead detail, custom fields, saved filters and CSV import/export |
 | Operations | Contacts, companies, tasks/calendar, catalogue, quotations, bookings, payment records, inbox, campaigns and analytics |
 | AI studios | Verification and merge review, research extraction, approval-based Copilot changes, agent configuration, call transcript, workflow editor and knowledge sources |
@@ -29,3 +29,11 @@ See [requirement coverage](REQUIREMENT_COVERAGE.md) for incomplete areas, [route
 ## Real Estate milestone
 
 Added a tenant-scoped real estate workspace and an end-to-end property sales workflow. Inventory availability, linked cost sheet acceptance, holds, bookings, payments and lead closure share local state. The new workspace preserves the universal CRM and quotation engine. See [real estate routes, limits and backend handover](REAL_ESTATE_WORKSPACE.md).
+
+## Product UX refinement
+
+- Removed duplicate global module navigation and duplicate sidebar entries for the real-estate dashboard and legacy quotation page.
+- Changed shared colors to warm neutral/forest green and simplified the global shell. Real-estate overview now gives priority to enquiries, qualification, visits, booking stage and closed sales, followed by a manager queue, funnel, schedule, portfolio, source, agent and automation views.
+- Seeded real-estate source, qualification, simulated conversation, call and site-visit examples against the same CRM leads. The real workspace also has pending and accepted unit-linked cost-sheet examples.
+- Added a restartable presenter guide, a real-estate data reset control, UX findings, product walkthrough and team script.
+- Fresh checks: strict typecheck and lint passed. The isolated production build passed. A browser run and final screenshots are in progress; see [QA report](QA_REPORT.md) for final results and limits.

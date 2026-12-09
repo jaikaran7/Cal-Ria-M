@@ -29,7 +29,7 @@
     ".next-build/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-business-dev/types/**/*.ts"
+    ".next-refinement/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"
