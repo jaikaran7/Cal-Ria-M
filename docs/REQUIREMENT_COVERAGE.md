@@ -34,3 +34,15 @@ Inspected the shell route registry, all 24 route renders from the prior review, 
 | Industries and onboarding | Existing, expanded | Ten requested packs alongside previous templates. Sub-industry questions, editor scope, handover terminology, selectable onboarding modules, sample intake and review. Sub-industry-specific nav and pricing policy, onboarding resume, and exhaustive industry-specific templates are incomplete. |
 | Commercial, platform and security | Incomplete | Configurable illustrative plans, 60-day trial value, fees, discount, referral, usage meter, policy drafts and workspace reset. Existing platform super admin is preserved. Tenant profitability, billing history and platform-level trial/discount lifecycle remain open. |
 | Advanced intelligence | Incomplete | Existing verification, enrichment, research, knowledge, agents and automation continue. Revenue leakage, professional automated decisions and production integrations were outside the delivered simulations. |
+
+## Real Estate addendum
+
+| Requirement group | Status | Coverage |
+| --- | --- | --- |
+| Industry shell, dashboard and pipeline | Existing, expanded | Real estate navigation and metrics, new default stages with migration for the original defaults, lead ageing, shared pipeline configuration and stage activity. |
+| Inventory and projects | Existing, expanded | Property types, project data, units, stock history, prices, CSV, floor and plot views. Media are URLs and illustrative files. Builder and tower/block/floor are attributes, not standalone entity registries. |
+| Intake, qualification and messaging | Existing, expanded | Source attribution, configurable lead fields, phone/email deduplication, consent, agent assignment, simulated response trace and qualification. Third-party source types are local fixtures. |
+| Matching and visits | Implemented in prototype | Configurable weighted reasons, shortlist and comparison, available-only recommendation, mobile slot selection, reminders, feedback and follow-up. |
+| Cost sheets and reservations | Implemented in prototype | Shared financial editor and version approval, accepted customer document, reservation lock within the local store, booking, payments and close state. |
+| Agents and integrations | Existing, expanded | Agent routing profiles and commission rates, local connector mapping history, response templates and execution views. Separate partner settlements and remote sync are incomplete. |
+| Scheduled operations | Incomplete | Delay, hours, consent and stop settings are represented and can be exercised locally. Durable execution, webhook idempotency and cross-device inventory concurrency need backend services. |

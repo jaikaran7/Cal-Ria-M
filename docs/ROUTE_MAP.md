@@ -20,3 +20,5 @@ The workspace remains at `/` with hash navigation. Enabled modules and demo role
 | Settings | `#settings`, `#admin`, `#platform`, `#commercial`, `#security-controls` |
 
 Authentication, business setup, command search and Copilot are contextual dialogs. Quotation, calling, and operations subviews share page-level navigation. Customer portal links require the workspace data in that browser.
+
+The Real Estate template adds the [property workspace](REAL_ESTATE_WORKSPACE.md) and a standalone customer visit route at `/visit/<token>`.

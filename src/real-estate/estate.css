@@ -1,0 +1,40 @@
+.estate-overview{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:14px;align-items:start}
+.estate-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.estate-kpis>*{display:grid;gap:3px;text-align:left;padding:9px 10px;border-radius:12px;background:var(--surface-muted);border:1px solid var(--border)}
+.estate-kpis>button:hover,.estate-project-bars button:hover,.estate-unit:hover{background:var(--accent-soft)}
+.estate-kpis span,.estate-project-facts span,.estate-project-bars small,.estate-evidence small,.estate-flow small{color:var(--muted);font-size:11px}
+.estate-kpis strong{font-size:17px;letter-spacing:-.035em;overflow-wrap:anywhere}
+.estate-project-bars{display:grid;gap:8px}
+.estate-project-bars button{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(60px,1fr) auto auto;align-items:center;gap:8px;text-align:left;padding:9px;border-radius:var(--radius-control);border:1px solid var(--border)}
+.estate-project-bars small{display:block;margin-top:3px}
+.estate-project-bars meter{width:100%;height:11px;accent-color:var(--accent)}
+.estate-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:7px 0}
+.estate-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.estate-property{overflow:hidden}
+.estate-property>div:last-child,.estate-unit{display:grid;gap:7px;padding:10px;text-align:left}
+.estate-property p,.estate-unit p{color:var(--muted);font-size:12px}
+.estate-art{min-height:115px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:12px;color:var(--accent);background:var(--accent-soft) center/cover;border-radius:12px}
+.estate-property .estate-art{border-radius:0}
+.estate-plot-art{background-color:color-mix(in srgb,#819597 18%,var(--surface))}
+.estate-art>span{background:var(--surface);color:var(--text);padding:4px 8px;border-radius:var(--radius-pill);font-size:11px}
+.estate-project-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.estate-project-facts strong{display:block;color:var(--text);font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.estate-plots,.estate-matrix{display:grid;gap:10px}
+.estate-plots>div>div,.estate-matrix>div>div{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}
+.estate-plots button,.estate-matrix button{display:grid;gap:3px;text-align:left;background:var(--accent-soft);border:1px solid var(--border);border-radius:7px;padding:9px 7px;overflow-wrap:anywhere}
+.estate-plots button[data-stock=Sold],.estate-matrix button[data-stock=Sold]{background:var(--soft);color:var(--muted)}
+.estate-plots button[data-stock=Blocked],.estate-matrix button[data-stock=Blocked],.estate-plots button[data-stock=Reserved],.estate-matrix button[data-stock=Reserved]{background:var(--danger-soft)}
+.estate-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+.estate-match-head{display:flex;gap:5px;justify-content:space-between;align-items:flex-start}
+.estate-evidence{display:grid;gap:3px}
+.estate-calendar{display:grid;grid-template-columns:repeat(7,minmax(75px,1fr));overflow:auto}
+.estate-calendar>div{min-height:88px;border-right:1px solid var(--border);padding:6px;font-size:11px}
+.estate-calendar button{display:block;text-align:left;margin-top:6px;padding:5px;background:var(--accent-soft);border-radius:6px}
+.estate-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.estate-flow div{display:grid;gap:4px;padding:8px;background:var(--surface-muted);border:1px solid var(--border);border-radius:8px}
+.estate-steps{margin:0;padding-left:18px}
+@media(max-width:850px){.estate-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.estate-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.estate-overview,.estate-card-grid{grid-template-columns:minmax(0,1fr)}.estate-plots>div>div,.estate-matrix>div>div,.estate-flow{grid-template-columns:repeat(2,minmax(0,1fr))}.estate-match-head{flex-wrap:wrap}}
+.business-timeline li[aria-current=true]{background:var(--accent-soft);border-color:var(--accent);border-radius:6px}
+.estate-chart{height:165px;min-width:0}
+.estate-project-bars meter::-webkit-meter-optimum-value{background:var(--accent)}

@@ -1,7 +1,7 @@
 export type Question={id:string;label:string;required:boolean}
 const pack=(segments:string[], prompts:string[], handover:string, scope:string)=>({segments,questions:prompts.map((label,i)=>({id:'q'+i,label,required:i<2})),handover,scope})
 export const industryPacks:Record<string,ReturnType<typeof pack>>={
- real:pack(['Open ventures','Plots','Agricultural lands','Farmhouses','Apartments','Villas'],['Preferred locality','Property type','Budget range','Purchase timeline','Financing requirements'],'Booking follow-up','Property and administrative services'),
+ real:pack(['Open ventures','Plots','Agricultural lands','Farmhouses','Apartments','Villas','Commercial properties'],['Preferred locality','Property type','Budget range','Purchase timeline','Financing requirements'],'Booking follow-up','Property and administrative services'),
  interiors:pack(['Residential interiors','Commercial interiors','Farmhouse interiors','Modular kitchens','Renovation'],['Property type','Rooms and dimensions','Design preferences','Budget range','Completion timeline'],'Interior project','Materials, labour and installation'),
  health:pack(['Doctors','Psychologists','Therapists','Wellness services'],['Administrative service requested','Preferred appointment window','Accessibility requirements'],'Administrative appointment','Administrative service estimate only'),
  education:pack(['Schools','Colleges','Coaching','Educational consulting'],['Course preference','Preferred intake','Academic background','Admission requirements'],'Admission follow-up','Programme and administrative fees'),
@@ -14,7 +14,7 @@ export const industryPacks:Record<string,ReturnType<typeof pack>>={
 }
 export const getPack=(industry:string)=>industryPacks[industry]??industryPacks.custom
 const segmentQuestions:Record<string,string>={
- 'Open ventures':'Preferred venture layout and road access',Plots:'Preferred plot area and facing','Agricultural lands':'Existing access and irrigation information',Farmhouses:'Access, utilities and maintenance expectations',Apartments:'Preferred floor and unit configuration',Villas:'Preferred built-up area and outdoor space',
+ 'Open ventures':'Preferred venture layout and road access',Plots:'Preferred plot area and facing','Agricultural lands':'Existing access and irrigation information',Farmhouses:'Access, utilities and maintenance expectations',Apartments:'Preferred floor and unit configuration',Villas:'Preferred built-up area and outdoor space','Commercial properties':'Permitted use and access requirements',
  'Residential interiors':'Household requirements and room priorities','Commercial interiors':'Business hours and installation access','Farmhouse interiors':'Site access and weather-related material needs','Modular kitchens':'Kitchen layout and appliance dimensions',Renovation:'Existing finishes and demolition scope',
  Doctors:'New or returning administrative appointment',Psychologists:'Preferred contact method for scheduling',Therapists:'Session format requested', 'Wellness services':'Programme or service information requested',
  Schools:'Requested year group',Colleges:'Programme and entry term',Coaching:'Subjects and preferred batch timing','Educational consulting':'Application deadline and institutions of interest',

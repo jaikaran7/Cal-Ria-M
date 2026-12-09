@@ -25,3 +25,7 @@
 - Added two end-to-end journeys and durable integration boundaries for backend and AI work.
 
 See [requirement coverage](REQUIREMENT_COVERAGE.md) for incomplete areas, [routes](ROUTE_MAP.md) for entrypoints, and [frontend contracts](FRONTEND_API_CONTRACTS.md) for backend handover.
+
+## Real Estate milestone
+
+Added a tenant-scoped real estate workspace and an end-to-end property sales workflow. Inventory availability, linked cost sheet acceptance, holds, bookings, payments and lead closure share local state. The new workspace preserves the universal CRM and quotation engine. See [real estate routes, limits and backend handover](REAL_ESTATE_WORKSPACE.md).

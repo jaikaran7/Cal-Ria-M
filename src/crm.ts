@@ -16,7 +16,7 @@ function template(name:string,lead:string,deal:string,catalog:string,booking:str
 }
 export const templates:Record<string,Template> = {
   general:template('General business','Lead','Deal','Catalogue','Bookings','Meetings',['New lead','Contacted','Qualified','Proposal','Won'],['Business requirement','Decision date'],['Total leads','Pipeline value']),
-  real:template('Real estate','Enquiry','Property deal','Properties','Bookings','Site visits',['New enquiry','Contacted','Site visit','Negotiation','Booked'],['Preferred locality','Site visit date','Unit preference'],['Property enquiries','Inventory pipeline']),
+  real:template('Real estate','Enquiry','Property deal','Properties','Bookings','Site visits',['New Lead','Contacted','Qualified','Interested','Properties Shared','Site Visit Scheduled','Site Visit Completed','Negotiation','Booking','Deal Closed','Lost','On Hold'],['Preferred locality','Site visit date','Unit preference'],['Property enquiries','Inventory pipeline']),
   education:template('Education','Student enquiry','Admission','Courses','Admissions','Counselling',['New enquiry','Counselling','Application','Fee pending','Admitted'],['Course preference','Intake date'],['Student enquiries','Admission pipeline']),
   auto:template('Automobile','Vehicle enquiry','Sales order','Vehicles','Reservations','Test drives',['New enquiry','Test drive','Quote sent','Finance','Delivered'],['Preferred vehicle','Test drive date'],['Vehicle enquiries','Order pipeline']),
   interiors:template('Interior design','Client enquiry','Design project','Services','Projects','Consultations',['New enquiry','Consultation','Measurement','Proposal','Signed'],['Property type','Measurement date','Design brief'],['Client enquiries','Project pipeline']),
@@ -89,7 +89,19 @@ export const useCRM=create<State>()(persist((set)=>({
   return {db:{...s.db,[w.id]:initial(w,workspaces.some(item=>item.id===w.id))}}
  }),
  setRole:role=>set({role}),toggleTheme:()=>set(s=>({theme:s.theme==='light'?'dark':'light'}))
-}),{name:'cal-ria-workspaces-v1',skipHydration:true}))
+}),{name:'cal-ria-workspaces-v1',skipHydration:true,version:1,migrate:(persisted)=>{
+ const state=persisted as State
+ if(!state?.db||!state.workspaces)return state
+ const legacy=['New enquiry','Contacted','Site visit','Negotiation','Booked']
+ const names:Record<string,string>={'New enquiry':'New Lead','Site visit':'Site Visit Scheduled','Booked':'Booking'}
+ const db={...state.db}
+ for(const w of state.workspaces.filter(w=>w.industry==='real')){
+  const data=db[w.id]
+  if(!data||data.stages.join('|')!==legacy.join('|'))continue
+  db[w.id]={...data,stages:[...templates.real.stages],leads:data.leads.map(l=>({...l,stage:names[l.stage]??l.stage}))}
+ }
+ return {...state,db}
+}}))
 
 export const leadInput = z.object({name:z.string().trim().min(1,'Enter a name.'),company:z.string(),email:z.union([z.email('Enter a valid email address.'),z.literal('')]),phone:z.string(),stage:z.string(),owner:z.string(),source:z.string(),value:z.number().finite().nonnegative()})
 export type LeadInput = z.infer<typeof leadInput>

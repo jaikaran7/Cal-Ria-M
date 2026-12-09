@@ -55,3 +55,13 @@ Reviewed rendered dashboard, route contact sheets, editor, approval, template de
 [Dashboard](screenshots/business/dashboard.png) · [Editor](screenshots/business/quote-editor-desktop.png) · [Approval](screenshots/business/owner-approval-desktop.png) · [Mobile portal](screenshots/business/customer-portal-mobile.png) · [Print preview](screenshots/business/print-preview.png)
 
 [Desktop routes](screenshots/business/route-review-desktop.jpg) · [Laptop routes](screenshots/business/route-review-laptop.jpg) · [Tablet routes](screenshots/business/route-review-tablet.jpg) · [Mobile routes](screenshots/business/route-review-mobile.jpg)
+
+## Real Estate workspace
+
+The compiled build at http://127.0.0.1:3013 passed strict TypeScript, ESLint, the production build and all 17 Playwright tests. The end-to-end property check covered Meta capture, duplicate rejection, round-robin assignment, 40-second simulated acknowledgement, qualification, availability-based matching, sharing, mobile customer booking, reminder, visit completion, cost sheet edits, owner approval, customer acceptance, reservation, payment, booking, deal closure and the sold stock/dashboard update. A second check verified that a recorded reply stops inactivity follow-up and that connector test results retain disconnected status.
+
+The existing industry regression exercised the configurable intake form after restoring the template fields. A separate Chrome smoke check verified plot status and pricing history, CSV import with quoted fields, and manual routing into the unassigned queue. Visually reviewed 12 property routes at 1440, 820 and 390 pixels, plus the cost sheet and mobile booking journey. No unintended main-view horizontal overflow was found in the viewport sweep. Real providers, concurrent multi-browser reservations and scheduled jobs remain outside this local QA run.
+
+[Overview](screenshots/real-estate/estate-overview.png) · [Matching](screenshots/real-estate/matching.png) · [Mobile booking](screenshots/real-estate/customer-visit.png) · [Cost sheet](screenshots/real-estate/cost-sheet.png) · [Inventory after sale](screenshots/real-estate/inventory-matrix.png)
+
+[Desktop review](screenshots/real-estate/workspace-desktop.jpg) · [Tablet review](screenshots/real-estate/workspace-tablet.jpg) · [Mobile review](screenshots/real-estate/workspace-mobile.jpg)

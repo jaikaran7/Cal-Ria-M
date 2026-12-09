@@ -4,7 +4,7 @@ import type {Question} from './industry'
 export type QualificationStatus='Qualified'|'Follow-up required'|'Disqualified'|'Manual review'
 export interface Qualification {leadId:string;answers:Record<string,string>;status:QualificationStatus;evidence:string;next:string;updated:string}
 export type CallLanguage='English'|'Hindi'|'Telugu'|'Mixed'
-export interface DemoCall {id:string;leadId:string;customer:string;campaignId?:string;language:CallLanguage;outcome:'Connected'|'Missed'|'Callback requested';duration:number;date:string;transcript:{offset:number;text:string}[];summary:string;requirements:string;objections:string;callback?:string}
+export interface DemoCall {id:string;leadId:string;customer:string;campaignId?:string;language:CallLanguage;outcome:'Connected'|'Missed'|'Callback requested';duration:number;date:string;transcript:{offset:number;text:string}[];summary:string;requirements:string;objections:string;callback?:string;notes?:string}
 export interface Campaign {id:string;name:string;leadIds:string[];consentIds:string[];language:CallLanguage;agent:string;schedule:string;script:string;questions:string;retry:number;handover:string}
 export type QuoteMode='Text'|'Voice'|'Image'|'Manual'
 export type QuoteState='Draft'|'Pending approval'|'Approved'|'Sent'|'Accepted'|'Rejected'|'Revision requested'
@@ -12,7 +12,7 @@ export interface PriceItem {id:string;name:string;category:string;unit:string;co
 export interface QuoteTemplate {id:string;name:string;version:number;status:'Draft'|'Active';header:string;footer:string;terms:string;color:string;logoName:string;logoData?:string;logoPosition:'Left'|'Right';signature:string;paper:'A4'|'Letter';margin:number;typeface:'Sans'|'Serif';showTax:boolean}
 export interface QuoteLine {id:string;description:string;specification:string;quantity:number;unit:string;rate:number|null;discount:number;tax:number|null;optional:boolean;priceSource:string;cost?:number}
 export interface QuotePackage {id:string;name:string;lines:QuoteLine[];warranty:string}
-export interface QuoteDraft {leadId:string;customer:string;title:string;requirements:string;validUntil:string;followUp:string;terms:string;notes:string;discount:number;taxInclusive:boolean;round:boolean;advance:number;milestones:string;template:QuoteTemplate;packages:QuotePackage[]}
+export interface QuoteDraft {property?:{unitId:string;projectName:string;unitName:string;area:number;measure:string};leadId:string;customer:string;title:string;requirements:string;validUntil:string;followUp:string;terms:string;notes:string;discount:number;taxInclusive:boolean;round:boolean;advance:number;milestones:string;template:QuoteTemplate;packages:QuotePackage[]}
 export interface QuoteVersion {number:number;created:string;actor:string;reason:string;draft:QuoteDraft}
 export interface QuoteEvent {date:string;actor:string;message:string;version:number}
 export interface Quote {id:string;number:string;industry:string;created:string;actor:string;state:QuoteState;versions:QuoteVersion[];events:QuoteEvent[];deliveredVersion?:number;portalToken?:string;responsePackage?:string;projectId?:string;portalViewedAt?:string}

@@ -1,0 +1,209 @@
+import {owners,uid,useCRM,type Lead,type TenantScope,type WorkspaceData} from '../crm'
+import {day,record,type OpsData} from '../operations-data'
+import {business,calculate,createDraft,current,read,taskSeed} from '../business/model'
+import type {QuoteDraft} from '../business/contracts'
+
+export const stages=['New Lead','Contacted','Qualified','Interested','Properties Shared','Site Visit Scheduled','Site Visit Completed','Negotiation','Booking','Deal Closed','Lost','On Hold']
+export const propertyTypes=['Apartment','Villa','Residential plot','Commercial','Agricultural land','Farmhouse','Open venture']
+export const sources=['Meta Lead Ads','Google Ads','Website forms','Property portals','WhatsApp','Google Sheets','CSV import','Manual entry','Custom webhook']
+export const providers=['Meta Ads','Google Ads','Website forms','Property portals','WhatsApp Business','Google Sheets','Google Calendar','Google Maps','Telephony','n8n','Custom webhooks']
+export const triggers=['New lead acknowledgement','Incomplete qualification','Property recommendations','No response after 48 hours','Site visit confirmation','Site visit reminder','Missed site visit','Post-visit follow-up','Negotiation follow-up','Booking reminders','Payment reminders']
+export type UnitStatus='Available'|'Reserved'|'Blocked'|'Booked'|'Sold'
+export interface Project {id:string;name:string;type:string;location:string;builder:string;rera:string;amenities:string;possession:string;coordinates:string;brochure:string;layout:string;image:string;video:string;documents:string}
+export interface Unit {id:string;projectId:string;name:string;tower:string;block:string;floor:number;bhk:string;area:number;measure:'sq ft'|'sq yd';dimensions:string;facing:string;price:number;status:UnitStatus;floorPlan:string;history:{date:string;text:string}[]}
+export interface Capture {leadId:string;source:string;campaign:string;adSet:string;ad:string;utm:string;projectId:string;consent:boolean;optOut:boolean;responded:boolean;messages?:{id:string;date:string;direction:'Incoming'|'Outgoing';text:string}[];assignment:{date:string;owner:string;reason:string}[]}
+export interface Requirements {transaction:string;type:string;locations:string;min:number;max:number;bhk:string;area:number;facing:string;amenities:string;possession:string;timeline:string;finance:string;visit:string;intent:number;evidence:string}
+export interface Visit {id:string;leadId:string;unitId:string;agent:string;token:string;slots:string[];slot:string;location:string;status:'Link ready'|'Confirmed'|'Completed'|'Cancelled'|'No-show';feedback:string;created:string}
+export interface Reservation {id:string;quoteId:string;unitId:string;leadId:string;expiry:string;created?:string;closedAt?:string;status:'Reserved'|'Booked'|'Cancelled'|'Closed';paid:number;total:number;events:{date:string;amount:number}[]}
+export interface Agent {id:string;name:string;language:string;locations:string;projectId:string;hours:string;capacity:number;available:boolean;commission:number;partner:string}
+export interface Rule {id:string;name:string;enabled:boolean;template:string;language:string;hours:string;max:number;delay:number;consent:boolean;handover:string}
+export interface Execution {id:string;leadId:string;ruleId:string;date:string;status:'Simulated delivery'|'Skipped';detail:string;seconds:number}
+export interface Connector {name:string;direction:string;mapping:string;history:{date:string;result:string}[]}
+export interface CallDisposition {id:string;leadId:string;date:string;duration:number;outcome:string;notes:string;transcript:string;followUp:string}
+export interface Estate {projects:Project[];units:Unit[];captures:Record<string,Capture>;requirements:Record<string,Requirements>;shortlists:Record<string,string[]>;visits:Visit[];reservations:Reservation[];agents:Agent[];assignment:string;rules:Rule[];executions:Execution[];connectors:Connector[];calls:CallDisposition[];weights:{budget:number;location:number;type:number;requirements:number}}
+export const blankRequirements:Requirements={transaction:'Buy',type:'Apartment',locations:'',min:0,max:0,bhk:'',area:0,facing:'',amenities:'',possession:'',timeline:'',finance:'',visit:'',intent:50,evidence:''}
+const now=()=>new Date().toISOString()
+const statuses:UnitStatus[]=['Available','Available','Reserved','Available','Blocked','Available','Sold','Available','Booked','Available','Available','Available']
+export function blankProject():Project{return {id:uid(),name:'',type:'Apartment',location:'',builder:'',rera:'',amenities:'',possession:'',coordinates:'',brochure:'',layout:'',image:'',video:'',documents:''}}
+export function blankUnit(projectId:string):Unit{return {id:uid(),projectId,name:'',tower:'',block:'',floor:0,bhk:'',area:0,measure:'sq ft',dimensions:'',facing:'North',price:0,status:'Available',floorPlan:'',history:[]}}
+const projectSamples:Project[]=[
+ {id:'cedar',name:'Cedar Heights',type:'Apartment',location:'Kokapet, Hyderabad',builder:'Sahya Habitat',rera:'DEMO-TG-RE-0842',amenities:'Pool, clubhouse, EV charging',possession:'2028-06-01',coordinates:'17.3986,78.3342',brochure:'',layout:'',image:'/real-estate/apartments.jpg',video:'',documents:'Illustrative specification'},
+ {id:'vana',name:'Vana Meadows',type:'Open venture',location:'Shankarpally, Hyderabad',builder:'Vana Landworks',rera:'DEMO-TG-RE-5127',amenities:'Park, gated access, avenue trees',possession:'2027-06-01',coordinates:'17.4531,78.1309',brochure:'',layout:'',image:'/real-estate/venture.jpg',video:'',documents:'Illustrative venture layout'},
+ {id:'aranya',name:'Aranya Courtyard',type:'Villa',location:'Tellapur, Hyderabad',builder:'Sahya Habitat',rera:'DEMO-TG-RE-0964',amenities:'Garden, clubhouse, visitor parking',possession:'2027-10-01',coordinates:'17.4619,78.2948',brochure:'',layout:'',image:'/real-estate/villa.jpg',video:'',documents:'Illustrative specification'}
+]
+function seed():Estate{
+ const units=projectSamples.flatMap(p=>Array.from({length:p.id==='aranya'?4:12},(_,i):Unit=>{
+  const plot=p.id==='vana',floor=plot?0:Math.floor(i/3)+1
+  return {id:p.id+'-'+i,projectId:p.id,name:plot?'Plot '+(21+i):p.id==='aranya'?'Villa '+(1+i):String(floor*100+i%3+1),tower:plot?'':'A',block:plot?'North parcel':'East',floor,bhk:plot?'':i%3===0?'2':'3',area:plot?180+(i%3)*45:1320+(i%3)*210,measure:plot?'sq yd':'sq ft',dimensions:plot?'30 × 54 ft':'',facing:['North','East','West'][i%3],price:(plot?5400000:p.id==='aranya'?22000000:9800000)+i*(plot?110000:270000),status:statuses[i%statuses.length],floorPlan:'',history:[]}
+ }))
+ return {projects:projectSamples,units,captures:{},requirements:{},shortlists:{},visits:[],reservations:[],agents:owners.map((name,i)=>({id:'agent-'+i,name,language:['Telugu','Hindi','English','Telugu'][i],locations:['Kokapet','Tellapur','Shankarpally','Hyderabad'][i],projectId:projectSamples[i%3].id,hours:'09:00–18:00',capacity:20,available:true,commission:1.5,partner:i===3?'Deccan Property Network':'In-house'})),assignment:'Round-robin',rules:triggers.map((name,i)=>({id:'rule-'+i,name,enabled:[0,2,4,5,7].includes(i),template:i===0?'Thank you for your interest. May we confirm your preferred location and budget range?':i===5?'A quick reminder for your confirmed site visit. Reply if you need another time.':name+' · please contact our property desk.',language:'English',hours:'09:00–18:00',max:2,delay:i===0?40:i===3?172800:600,consent:true,handover:'Assign to the agent when the customer requests help'})),executions:[],connectors:providers.map(name=>({name,direction:'Inbound',mapping:'name → name\nphone → phone\nproject → projectId',history:[]})),calls:[],weights:{budget:35,location:25,type:20,requirements:20}}
+}
+export function estate(d:WorkspaceData):Estate{return (d.extra.realEstate as Estate|undefined)??seed()}
+export function transact<T>(scope:TenantScope,action:(e:Estate,d:WorkspaceData)=>{e:Estate;value:T;data?:WorkspaceData},publicAction=false):T{
+ const {data,workspace,state}=read(scope)
+ if(workspace.industry!=='real')throw Error('Switch to a real estate workspace.')
+ if(!publicAction&&state.role==='Viewer')throw Error('Your demo role has read-only access.')
+ const next=action(estate(data),data),d=next.data??data
+ useCRM.setState({db:{...state.db,[workspace.id]:{...d,extra:{...d.extra,realEstate:next.e}}}})
+ return next.value
+}
+export const put=<T extends {id:string}>(rows:T[],item:T)=>rows.some(x=>x.id===item.id)?rows.map(x=>x.id===item.id?item:x):[item,...rows]
+export function leadEvent(d:WorkspaceData,leadId:string,text:string,changes:Partial<Lead>={}):WorkspaceData{
+ return {...d,leads:d.leads.map(l=>l.id===leadId?{...l,...changes,activity:[{id:uid(),date:now(),text},...l.activity]}:l)}
+}
+const normalizedPhone=(phone:string)=>{
+ const digits=phone.replace(/\D/g,'')
+ return digits.length===10?digits:digits.length===12&&digits.startsWith('91')?digits.slice(2):''
+}
+export function duplicate(d:WorkspaceData,phone:string,email:string){
+ const digits=normalizedPhone(phone),address=email.trim().toLowerCase()
+ return d.leads.find(l=>(digits.length===10&&normalizedPhone(l.phone)===digits)||(!!address&&l.email.toLowerCase()===address))
+}
+export interface IncomingLead {name:string;phone:string;email:string;source:string;campaign:string;adSet:string;ad:string;utm:string;projectId:string;consent:boolean;language:string;location:string;custom?:Record<string,string>}
+export interface SiteVisitService {offer(scope:TenantScope,input:Omit<Visit,'id'|'token'|'created'|'slot'|'status'|'feedback'>):Visit;respond(token:string,slot:string):Visit}
+export interface PropertyReservationService {hold(scope:TenantScope,quoteId:string,expiry:string):Reservation;transition(scope:TenantScope,id:string,action:'book'|'cancel'|'close'|'pay',amount?:number):Reservation}
+export interface PropertyMatchingService{recommend(scope:TenantScope,leadId:string):Promise<Match[]>}
+export interface RealEstateWebhook {connectionId:string;externalEventId:string;receivedAt:string;lead:IncomingLead}
+export interface IncomingLeadService {ingest(scope:TenantScope,input:IncomingLead):Promise<{leadId:string;duplicate:boolean}>}
+function assign(e:Estate,d:WorkspaceData,input:{projectId:string;location:string;language:string}){
+ const workloads=(name:string)=>d.leads.filter(l=>l.owner===name&&!['Deal Closed','Lost'].includes(l.stage)).length
+ let pool=e.agents.filter(a=>a.available&&workloads(a.name)<a.capacity)
+ if(e.assignment==='Manual')return 'Unassigned'
+ if(e.assignment==='Project-based')pool=pool.filter(a=>a.projectId===input.projectId)
+ if(e.assignment==='Location-based')pool=pool.filter(a=>a.locations.toLowerCase().includes(input.location.trim().toLowerCase()))
+ if(e.assignment==='Language-based')pool=pool.filter(a=>a.language===input.language)
+ if(e.assignment==='Workload-based')pool=[...pool].sort((a,b)=>workloads(a.name)-workloads(b.name))
+ if(!pool.length)return 'Unassigned'
+ return pool[e.assignment==='Round-robin'?Object.keys(e.captures).length%pool.length:0].name
+}
+export function runRule(e:Estate,leadId:string,ruleId:string,options:{respectHours?:boolean;detail?:string}={}):Estate {
+ const rule=e.rules.find(r=>r.id===ruleId),lead=e.captures[leadId]
+ if(!rule||!rule.enabled)return e
+ const sent=e.executions.filter(x=>x.leadId===leadId&&x.ruleId===ruleId&&x.status==='Simulated delivery').length
+ const local=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Asia/Kolkata'}).format(new Date())
+ const [start,end]=rule.hours.split(/[–-]/).map(x=>x.trim())
+ const outside=options.respectHours&&!!start&&!!end&&(local<start||local>end)
+ const reason=lead?.optOut?'Customer opted out':rule.consent&&!lead?.consent?'Consent is missing':lead?.responded&&['No response after 48 hours','Incomplete qualification'].includes(rule.name)?'Customer has responded':sent>=rule.max?'Attempt limit reached':outside?'Outside configured business hours':''
+ const date=now(),text=options.detail||rule.template
+ const captures=lead&&!reason?{...e.captures,[leadId]:{...lead,messages:[...(lead.messages??[]),{id:uid(),date,direction:'Outgoing' as const,text}]}}:e.captures
+ return {...e,captures,executions:[{id:uid(),leadId,ruleId,date,status:reason?'Skipped':'Simulated delivery',detail:reason||text,seconds:reason?0:rule.delay},...e.executions]}
+}
+export const intake:IncomingLeadService={async ingest(scope,input){
+ return transact<{leadId:string;duplicate:boolean}>(scope,(e,d)=>{
+  const existing=duplicate(d,input.phone,input.email)
+  if(existing)return {e,value:{leadId:existing.id,duplicate:true}}
+  if(!input.name.trim()||normalizedPhone(input.phone).length!==10)throw Error('Enter a name and a valid 10-digit phone.')
+  const id=uid(),owner=assign(e,d,input),started=now()
+  const stage=d.stages[0],custom:Record<string,string>={...input.custom,'preferred-locality':input.location}
+  if(d.fields.some(field=>field.required&&!custom[field.id]?.trim()))throw Error('Complete the required workspace fields.')
+  const lead:Lead={id,name:input.name.trim(),phone:input.phone,email:input.email,company:'',owner,source:input.source,stage,value:0,intent:50,risk:0,verified:false,created:started,tags:[],custom,activity:[{id:uid(),date:started,text:'Lead received from '+input.source},{id:uid(),date:started,text:'Assignment · '+owner+' · '+e.assignment}]}
+  const capture:Capture={leadId:id,source:input.source,campaign:input.campaign,adSet:input.adSet,ad:input.ad,utm:input.utm,projectId:input.projectId,consent:input.consent,optOut:false,responded:false,assignment:[{date:started,owner,reason:e.assignment}]}
+  const next=runRule({...e,captures:{...e.captures,[id]:capture}},id,'rule-0',{respectHours:true})
+  const result=next.executions[0]
+  if(result?.leadId===id)lead.activity.unshift({id:uid(),date:started,text:'WhatsApp · '+(result.status==='Skipped'?result.detail:'Simulated delivery in '+result.seconds+' seconds')})
+  return {e:next,data:{...d,leads:[lead,...d.leads]},value:{leadId:id,duplicate:false}}
+ })
+}}
+export interface Match {unit:Unit;project:Project;score:number;reasons:string[];differences:string[]}
+export const inventoryStatus=(e:Estate,u:Unit):UnitStatus=>u.status==='Reserved'&&e.reservations.some(r=>r.unitId===u.id&&r.status==='Reserved'&&r.expiry<day())?'Available':u.status
+export function recommend(e:Estate,requirements:Requirements):Match[]{
+ const {weights}=e
+ return e.units.filter(u=>inventoryStatus(e,u)==='Available').flatMap(unit=>{
+  const project=e.projects.find(p=>p.id===unit.projectId);if(!project)return []
+  const location=requirements.locations.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)
+  const checks=[
+   {label:'Budget range',weight:weights.budget,ok:(requirements.min>0||requirements.max>0)?unit.price>=requirements.min&&(!requirements.max||unit.price<=requirements.max):undefined},
+   {label:'Preferred location',weight:weights.location,ok:location.length?location.some(x=>project.location.toLowerCase().includes(x)):undefined},
+   {label:'Property type',weight:weights.type,ok:requirements.type?project.type===requirements.type:undefined},
+   {label:'BHK',weight:weights.requirements/5,ok:requirements.bhk?unit.bhk===requirements.bhk:undefined},
+   {label:'Floor area',weight:weights.requirements/5,ok:requirements.area?unit.area>=requirements.area:undefined},
+   {label:'Facing',weight:weights.requirements/5,ok:requirements.facing?unit.facing.toLowerCase()===requirements.facing.toLowerCase():undefined},
+   {label:'Amenities',weight:weights.requirements/5,ok:requirements.amenities.trim()?requirements.amenities.split(',').filter(x=>x.trim()).every(x=>project.amenities.toLowerCase().includes(x.trim().toLowerCase())):undefined},
+   {label:'Possession',weight:weights.requirements/5,ok:requirements.possession?!!project.possession&&project.possession<=requirements.possession:undefined}
+  ].filter(rule=>rule.ok!==undefined&&rule.weight>0)
+  const max=checks.reduce((n,c)=>n+c.weight,0)
+  return [{unit,project,score:max?Math.round(checks.filter(c=>c.ok).reduce((n,c)=>n+c.weight,0)/max*100):0,reasons:checks.filter(c=>c.ok).map(c=>c.label),differences:[...checks.filter(c=>!c.ok).map(c=>c.label),...(requirements.transaction==='Rent'?['Inventory prices reflect purchase offers']:[])]}]
+ }).sort((a,b)=>b.score-a.score||a.unit.price-b.unit.price)
+}
+export const matching:PropertyMatchingService={async recommend(scope,id){const {data}=read(scope),e=estate(data);return recommend(e,e.requirements[id]??blankRequirements)}}
+export function unitHistory(unit:Unit,status:UnitStatus,text:string):Unit{
+ return {...unit,status,history:[{date:now(),text},...unit.history]}
+}
+export function storeVisit(scope:TenantScope,input:Omit<Visit,'id'|'token'|'created'|'slot'|'status'|'feedback'>){
+ return transact(scope,(e,d)=>{
+  const unit=e.units.find(u=>u.id===input.unitId),agent=e.agents.find(a=>a.name===input.agent)
+  if(!unit||!agent?.available||!d.leads.some(l=>l.id===input.leadId)||!input.slots.some(s=>slotAvailable(e,input.agent,s)))throw Error('Select a customer, available agent and at least one future slot.')
+  const visit:Visit={...input,id:uid(),token:uid(),created:now(),slot:'',status:'Link ready',feedback:''}
+  return {e:{...e,visits:[visit,...e.visits]},value:visit,data:leadEvent(d,input.leadId,'Created site visit booking link')}
+ })
+}
+export function slotAvailable(e:Estate,agent:string,slot:string,except?:string){
+ const person=e.agents.find(a=>a.name===agent),[start,end]=person?.hours.split(/[–-]/).map(x=>x.trim())??[]
+ const time=slot.slice(11,16)
+ return !!person?.available&&Date.parse(slot)>Date.now()&&(!start||!end||time>=start&&time<end)&&!e.visits.some(v=>v.id!==except&&v.agent===agent&&v.slot===slot&&v.status==='Confirmed')
+}
+export function findVisit(token:string){
+ const state=useCRM.getState()
+ for(const workspace of state.workspaces.filter(w=>w.industry==='real')){
+  const data=state.db[workspace.id],e=estate(data),visit=e.visits.find(v=>v.token===token)
+  if(visit)return {workspace,e,visit}
+ }
+}
+export function visitResponse(token:string,slot:string){
+ const result=findVisit(token)
+ if(!result)throw Error('Visit link unavailable.')
+ const {workspace,visit}=result
+ return transact({workspaceId:workspace.id,organisationId:workspace.org},(e,d)=>{
+  const current=e.visits.find(v=>v.id===visit.id)!
+  if(['Completed','Cancelled','No-show'].includes(current.status))throw Error('This visit can no longer be changed.')
+  if(slot&&(!current.slots.includes(slot)||!slotAvailable(e,current.agent,slot,current.id)))throw Error('This time is no longer available.')
+  const next:Visit={...current,slot:slot||current.slot,status:slot?'Confirmed':'Cancelled'}
+  const ops=(d.extra.ops??{}) as OpsData,tasks=taskSeed(d,workspace).filter(task=>task.id!=='estate-visit-'+next.id)
+  if(slot)tasks.unshift(record('estate-visit-'+next.id,'Site visit · '+(d.leads.find(l=>l.id===next.leadId)?.name??'Customer'),{owner:next.agent,date:slot.slice(0,10),customer:next.leadId,status:'Open',kind:'Appointment',priority:'High',reminder:'1 day before',recurrence:'Once'}))
+  const data={...d,extra:{...d.extra,ops:{...ops,tasks}}}
+  const updated={...e,visits:put(e.visits,next)}
+  return {e:slot?runRule(updated,next.leadId,'rule-4'):updated,value:next,data:leadEvent(data,next.leadId,'Site visit '+next.status.toLowerCase(),slot?stageIf(d,'Site Visit Scheduled'):{})}
+ },true)
+}
+export function stageIf(d:WorkspaceData,stage:string):Partial<Lead>{return d.stages.includes(stage)?{stage}:{}}
+export function costDraft(e:Estate,d:WorkspaceData,leadId:string,unitId:string):QuoteDraft{
+ const unit=e.units.find(x=>x.id===unitId),project=e.projects.find(x=>x.id===unit?.projectId),lead=d.leads.find(l=>l.id===leadId)
+ if(!unit||!project||!lead||inventoryStatus(e,unit)!=='Available')throw Error('Choose an available unit and a customer before creating a cost sheet.')
+ const draft=createDraft(lead)
+ draft.title=`${project.name} · ${unit.name} cost sheet`
+ draft.requirements=`${project.location} · ${unit.area} ${unit.measure} · ${unit.bhk?unit.bhk+' BHK · ':''}${unit.facing} facing`
+ draft.property={unitId,projectName:project.name,unitName:unit.name,area:unit.area,measure:unit.measure}
+ draft.packages[0].lines=[{id:uid(),description:'Base property price',specification:`${unit.area} ${unit.measure} · ₹${(unit.price/unit.area).toFixed(2)} per ${unit.measure}`,quantity:1,unit:'unit',rate:unit.price,discount:0,tax:null,optional:false,priceSource:'Reviewed inventory base price'}]
+ draft.milestones='Confirm booking amount and remaining payment milestones.'
+ return draft
+}
+export function reserve(scope:TenantScope,quoteId:string,expiry:string){
+ const {workspace}=read(scope)
+ return transact(scope,(e,d)=>{
+  const q=business(d,workspace).quotes.find(q=>q.id===quoteId)
+  if(!q||q.state!=='Accepted')throw Error('An accepted cost sheet is required.')
+  const v=current(q),unit=e.units.find(u=>u.id===v.draft.property?.unitId)
+  if(!unit||inventoryStatus(e,unit)!=='Available'||e.reservations.some(r=>r.quoteId===quoteId&&r.status!=='Cancelled'&&(r.status!=='Reserved'||r.expiry>=day())))throw Error('The unit is no longer available or this cost sheet was already booked.')
+  if(!expiry||expiry<day())throw Error('Provide a current or future expiry date.')
+  const pkg=v.draft.packages.find(p=>p.id===q.responsePackage)??v.draft.packages[0]
+  const r:Reservation={id:uid(),quoteId,unitId:unit.id,leadId:v.draft.leadId,expiry,created:now(),status:'Reserved',paid:0,total:calculate(v.draft,pkg).total,events:[]}
+  const reservations=e.reservations.map(x=>x.unitId===unit.id&&x.status==='Reserved'&&x.expiry<day()?{...x,status:'Cancelled' as const}:x)
+  return {e:{...e,reservations:[r,...reservations],units:put(e.units,unitHistory(unit,'Reserved','Reserved from '+q.number))},data:leadEvent(d,r.leadId,'Reserved '+unit.name,stageIf(d,'Booking')),value:r}
+ })
+}
+export function updateReservation(scope:TenantScope,id:string,action:'book'|'cancel'|'close'|'pay',amount=0){
+ return transact(scope,(e,d)=>{
+  const r=e.reservations.find(x=>x.id===id),u=e.units.find(x=>x.id===r?.unitId)
+  if(!r||!u||!['Reserved','Booked'].includes(r.status)||r.status==='Reserved'&&r.expiry<day()&&action!=='cancel')throw Error('This reservation is unavailable or expired.')
+  if(action==='book'&&r.status!=='Reserved'||action==='close'&&r.status!=='Booked')throw Error('This action is unavailable in the current state.')
+  if(action==='pay'&&(!Number.isFinite(amount)||amount<=0||Math.round((r.paid+amount)*100)>Math.round(r.total*100)))throw Error('Payment must be positive and no greater than outstanding.')
+  if(action==='cancel'&&r.paid>0)throw Error('A paid reservation needs a reviewed refund before cancellation.')
+  const status=action==='book'?'Booked':action==='close'?'Closed':action==='cancel'?'Cancelled':r.status
+  const next:Reservation={...r,status,closedAt:action==='close'?now():r.closedAt,paid:action==='pay'?Math.round((r.paid+amount)*100)/100:r.paid,events:action==='pay'?[...r.events,{date:now(),amount}]:r.events}
+  const units=action==='pay'?e.units:put(e.units,unitHistory(u,status==='Closed'?'Sold':status==='Cancelled'?'Available':status==='Booked'?'Booked':'Reserved',status+' · '+id))
+  return {e:{...e,reservations:put(e.reservations,next),units},data:leadEvent(d,r.leadId,action==='pay'?'Recorded simulated booking payment':status+' · '+u.name,action==='close'?{...stageIf(d,'Deal Closed'),value:r.total}:action==='book'?stageIf(d,'Booking'):action==='cancel'?stageIf(d,'Negotiation'):{}),value:next}
+ })
+}
+
+export const siteVisitService:SiteVisitService={offer:storeVisit,respond:visitResponse}
+export const reservationService:PropertyReservationService={hold:reserve,transition:updateReservation}

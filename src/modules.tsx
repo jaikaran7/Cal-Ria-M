@@ -202,6 +202,7 @@ function Detail({ collection, row, data, people, owners, customFields, close, ed
     <div className="op-print-region">
       {printable && <p className="op-muted">Local preview · {collection === "payments" ? "Simulated payment receipt" : row.title}</p>}
       {customer && <button className="op-inline" onClick={() => { close(); openLead(customer.id); }}>{customer.name}<ArrowRight size={14}/></button>}
+      {collection==="contacts"&&<button className="op-button" onClick={()=>{close();window.location.hash=customer?"telecalling/call-"+customer.id:"telecalling"}}><Phone size={14}/> {customer?"Simulate customer call":"Open calling workspace"}</button>}
       <dl className="op-detail-fields">{[...fieldSetup(collection, owners, data), ...(collection === "contacts" ? customFields : [])].map(field => <div key={field.key}><dt>{field.label}</dt><dd>{field.key === "date" ? formatDay(row.date) : field.key === "amount" ? rupees(Number(row.amount)) : row[field.key] || "—"}</dd></div>)}
       {collection === "payments" && <div><dt>Booking</dt><dd>{data.bookings.find(item => item.id === row.booking)?.title || "—"}</dd></div>}</dl>
       {collection === "quotes" && <>
