@@ -1,5 +1,11 @@
 "use client";
 
+import { Tabs } from "./business/ui";
+import { Dialog } from "./records";
+import {Accordion,AccordionItem} from "@/components/base/accordion/accordion";
+import {Meter} from "@/components/base/meter/meter";
+import { Drawer, DrawerHeader } from "@/components/base/drawer/drawer";
+import { Button } from "@/components/base/buttons/button";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, AudioLines, Bot, Check, ChevronRight, Database, FileText, GitBranch, Globe, History, Plus, Search, Send, ShieldCheck, X, Zap } from "lucide-react";
 import { useCRM, uid, money, owners } from "./crm";
@@ -19,15 +25,11 @@ function StudioHeader({ title, details, action }: { title: string; details: stri
 }
 
 function StudioTabs({ tabs, value, onChange }: { tabs: string[]; value: string; onChange: (tab: string) => void }) {
-  return <div className="studio-tabs" aria-label="Views">{tabs.map(tab => <button type="button" key={tab} onClick={() => onChange(tab)} aria-pressed={tab === value}>{tab}</button>)}</div>;
+  return <Tabs items={tabs} active={value} onSelect={onChange}/>;
 }
 
 function StudioDialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog className="studio-dialog" ref={dialog} onCancel={event => { event.preventDefault(); close(); }} aria-label={title}>
-    <header><h2>{title}</h2><button className="button" type="button" onClick={close} aria-label="Close"><X size={16}/></button></header>{children}
-  </dialog>;
+  return <Dialog title={title} onClose={close}>{children}</Dialog>;
 }
 
 function exportCSV(filename: string, rows: string[][]) {
@@ -552,25 +554,26 @@ function CopilotWorkspace({ onClose, recordId }: { onClose: () => void; recordId
     });
     notify(status === "approved" ? `${action.mode === "task" ? "Task" : "Quotation draft"} created` : "Suggested action rejected");
   }
-  return <StudioDialog title="CRM Copilot" close={onClose}>
+  return <Drawer isOpen onOpenChange={open => { if (!open) onClose(); }} aria-label="CRM Copilot" size="lg">
+    <DrawerHeader title="CRM Copilot"/>
     <div className="studio-copilot">
       <div className="studio-copilot-bar"><span className="muted"><Bot size={15}/> {context?.name || workspace?.name || "Workspace"} · Simulation</span><div className="studio-actions"><button className="button" aria-pressed={history} onClick={() => setHistory(!history)}><History size={15}/> History</button><button className="button" onClick={() => { setThreadId(undefined); setHistory(false); input.current?.focus(); }}><Plus size={15}/> New</button></div></div>
       {history && <div className="studio-copilot-history">{threads.length ? threads.map(t => <button className="studio-list-button" key={t.id} aria-pressed={t.id === threadId} onClick={() => { setThreadId(t.id); setHistory(false); }}><History size={15}/><span>{t.title}</span><ChevronRight size={14}/></button>) : <p className="muted">No saved conversations.</p>}</div>}
       <div ref={panel} className="studio-copilot-body" aria-live="polite">
       {!thread && <><h3>What would you like to review?</h3><div className="studio-suggestions">{questions.map(q => <button className="button" key={q} onClick={() => ask(q)}>{q}<ArrowRight size={14}/></button>)}</div></>}
       {thread?.messages.map(message => <article key={message.id} className="studio-copilot-pair"><div className="studio-prompt">{message.prompt}{message.attachment && <small>Attached locally: {message.attachment}</small>}</div><div className="studio-inset"><p>{message.text}</p>
-        {message.chart && <div className="studio-copilot-chart" aria-label="Comparison chart">{message.chart.map(bar => <div key={bar.label}><span>{bar.label}</span><meter min={0} max={Math.max(1, ...message.chart!.map(x => x.value))} value={bar.value} aria-label={bar.label}/><b>{bar.value}</b></div>)}</div>}
+        {message.chart && <div className="studio-copilot-chart" aria-label="Comparison chart">{message.chart.map(bar => <div key={bar.label}><span>{bar.label}</span><Meter minValue={0} maxValue={Math.max(1,...message.chart!.map(item=>item.value))} value={bar.value} aria-label={bar.label} showValueLabel={false}/><b>{bar.value}</b></div>)}</div>}
         {message.sources.length > 0 && <div className="table-wrap"><table><thead><tr><th>CRM reference</th><th>Evidence</th></tr></thead><tbody>{message.sources.map((item, i) => <tr key={i}><td><button type="button" className="studio-source-link" aria-expanded={source === `${message.id}-${i}`} onClick={() => setSource(source === `${message.id}-${i}` ? "" : `${message.id}-${i}`)}>{item.name}</button></td><td>{item.detail}</td></tr>)}</tbody></table></div>}
         {message.sources.some((_, i) => source === `${message.id}-${i}`) && <p className="muted"><FileText size={13}/> Source: current workspace records</p>}
-        <details><summary>Evidence summary</summary><p>{message.evidence}</p></details>
+        <Accordion><AccordionItem title="Evidence summary"><p>{message.evidence}</p></AccordionItem></Accordion>
         {message.action && <div className="studio-inset"><b>{message.action.title}</b><p>{message.action.owner || "Unassigned"} · {message.action.date}{message.action.mode === "quote" ? ` · ${money(message.action.value)}` : ""}</p>{message.action.status === "pending" ? <div className="studio-actions"><button className="button" onClick={() => decide(message, "rejected")}>Reject</button><button className="button primary" disabled={role === "Viewer" || !data.modules.includes(message.action.mode === "task" ? "tasks" : "quotes")} onClick={() => decide(message, "approved")}><Check size={15}/> Approve and create</button></div> : <span className="badge">{message.action.status === "approved" ? "Approved" : "Rejected"}</span>}</div>}
       </div></article>)}</div>
       <form className="studio-copilot-form" onSubmit={e => { e.preventDefault(); ask(text); }}>
         <textarea ref={input} aria-label="Ask CRM Copilot" placeholder="Ask about your workspace…" value={text} onChange={e => setText(e.target.value)} required/>
-        <div className="studio-actions"><label className="studio-file">Attach file<input type="file" onChange={e => setAttachment(e.target.files?.[0]?.name ?? "")}/></label>{attachment && <small>{attachment}</small>}<button className="button primary" aria-label="Send to Copilot"><Send size={15}/> Send</button></div>
+        <div className="studio-actions"><label className="studio-file">Attach file<input type="file" onChange={e => setAttachment(e.target.files?.[0]?.name ?? "")}/></label>{attachment && <small>{attachment}</small>}<Button type="submit" aria-label="Send to Copilot"><Send size={15}/> Send</Button></div>
       </form>
     </div>
-  </StudioDialog>;
+  </Drawer>;
 }
 export function Copilot(props: { onClose: () => void; recordId?: string }) {
   const workspaceId = useCRM(s => s.workspaceId);

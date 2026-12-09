@@ -1,10 +1,24 @@
 'use client'
-import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {useMemo,useState,type ReactNode} from 'react'
+import {Modal,ModalHeader,ModalBody,type ModalSize} from '@/components/base/modal/modal'
+import {Avatar as BoardAvatar} from '@/components/base/avatar/avatar'
+import {Tabs,TabList,Tab,TabPanel} from '@/components/base/tabs/tabs'
+import {Chip} from '@/components/base/badges/chip'
+import {Select,SelectItem} from '@/components/base/select/select'
+import {Meter} from '@/components/base/meter/meter'
+import {Accordion,AccordionItem} from '@/components/base/accordion/accordion'
+import {Dropdown,DropdownTrigger,DropdownPopover,DropdownItem} from '@/components/base/dropdown/dropdown'
+import {FileUpload} from '@/components/base/file-upload/file-upload'
+import {RiMoreLine,RiEditLine,RiStarLine,RiPhoneLine,RiArrowRightLine} from '@remixicon/react'
+import {estate} from './real-estate/model'
+import {Button} from '@/components/base/buttons/button'
+import {SearchField} from '@/components/base/search-field/search-field'
+import {InputBase} from '@/components/base/input/input'
 import {useForm} from 'react-hook-form'
 import {getCoreRowModel,getSortedRowModel,useReactTable,type ColumnDef,type SortingState} from '@tanstack/react-table'
-import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,CalendarClock,Check,Columns3,Download,Filter,GitBranch,LayoutList,Plus,Search,Table2,Trash2,Upload,X} from 'lucide-react'
+import {ArrowDown,ArrowLeft,ArrowRight,ArrowUp,Check,Columns3,Download,Filter,GitBranch,LayoutList,Plus,Search,Table2,Trash2,Upload} from 'lucide-react'
 import {dateLabel,downloadCsv,leadInput,type Lead,type LeadInput,mockCRM,money,plural,owners,sources,templates,uid,useCRM,visibleFields} from './crm'
-import {business,current} from './business/model'
+import {business,current,taskSeed} from './business/model'
 import {navigate} from './business/ui'
 import {Avatar,InboxDot} from './dashboard'
 import {seedOperations,type OpsData} from './operations-data'
@@ -13,14 +27,11 @@ function useData(){
  const state=useCRM(), workspace=state.workspaces.find(w=>w.id===state.workspaceId)!
  return {...state,workspace,t:templates[workspace.industry],d:state.db[state.workspaceId],scope:{workspaceId:workspace.id,organisationId:workspace.org}}
 }
-export function Dialog({title,onClose,children}:{title:string;onClose:()=>void;children:ReactNode}) {
- const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{
-   const el=ref.current
-   el?.showModal()
-   return ()=>el?.close()
- },[])
- return <dialog ref={ref} className="dialog" onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget)onClose()}} aria-label={title}><div><header className="dialog-head"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={onClose}><X size={18}/></button></header>{children}</div></dialog>
+export function Dialog({title,onClose,children,size="lg"}:{title:string;onClose:()=>void;children:ReactNode;size?:ModalSize}) {
+ return <Modal isOpen onOpenChange={open=>{if(!open)onClose()}} aria-label={title} size={size}>
+  <ModalHeader title={title} closeLabel="Close dialog"/>
+  <ModalBody className="p-0">{children}</ModalBody>
+ </Modal>
 }
 export function LeadEditor({record,onClose,onSave}:{record?:Lead;onClose:()=>void;onSave:(id:string)=>void}) {
  const {d,t,scope,notify}=useData()
@@ -37,13 +48,13 @@ export function LeadEditor({record,onClose,onSave}:{record?:Lead;onClose:()=>voi
    try{await mockCRM.save(scope,saved);notify(`${t.lead} ${record?'updated':'created'}`);onSave(saved.id)}catch{setError('The record could not be saved. Try again.')}
  })
  return <Dialog title={`${record?'Edit':'New'} ${t.lead.toLowerCase()}`} onClose={onClose}><form onSubmit={submit} onChange={()=>setDuplicateConfirmed(false)} className="dialog-form"><div className="form-grid">
-   <label>Name<input required {...register('name')}/></label><label>Company<input {...register('company')}/></label>
+   <label>Name<InputBase required {...register('name')}/></label><label>Company<input {...register('company')}/></label>
    <label>Email<input type="email" {...register('email')}/></label><label>Phone<input type="tel" {...register('phone')}/></label>
    <label>Stage<select {...register('stage')}>{d.stages.map(s=><option key={s}>{s}</option>)}</select></label><label>Owner<select {...register('owner')}>{owners.map(x=><option key={x}>{x}</option>)}</select></label>
    <label>Source<select {...register('source')}>{sources.map(x=><option key={x}>{x}</option>)}</select></label><label>Value (INR)<input type="number" min="0" required {...register('value',{valueAsNumber:true})}/></label>
    {visibleFields(d).map(f=><label key={f.id}>{f.label}{f.type==='select'?<select required={f.required} value={custom[f.id]??''} onChange={e=>setCustom({...custom,[f.id]:e.target.value})}><option value="">Select an option</option>{f.options?.map(o=><option key={o}>{o}</option>)}</select>:<input required={f.required} type={f.type} value={custom[f.id]??''} onChange={e=>setCustom({...custom,[f.id]:e.target.value})}/>}</label>)}
    <label>Tags<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="Separate tags with commas"/></label></div>
-   {error&&<p role="alert" className="form-error">{error}</p>}<footer className="dialog-actions"><button type="button" className="button" onClick={onClose}>Cancel</button><button className="button primary" type="submit">{record?'Save changes':'Create record'}</button></footer>
+   {error&&<p role="alert" className="form-error">{error}</p>}<footer className="dialog-actions"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit">{record?'Save changes':'Create record'}</Button></footer>
  </form></Dialog>
 }
 const columns=['Company','Stage','Owner','Source','Value','Intent','Verification'] as const
@@ -124,7 +135,7 @@ export function Records({deals,openLead,create}:{deals:boolean;openLead:(id:stri
    {deals&&<div className="deal-summary panel"><span><strong>{money(filtered.reduce((n,l)=>n+l.value,0))}</strong> Pipeline value</span><span><strong>{money(filtered.reduce((n,l)=>n+l.value*(['Lost','On Hold'].includes(l.stage)?0:l.stage==='Deal Closed'?1:Math.max(0.15,(d.stages.indexOf(l.stage)+1)/d.stages.length)),0))}</strong> Weighted forecast</span><span><strong>{filtered.length}</strong> Opportunities</span></div>}
    <div className="record-toolbar">
      <div className="segmented" aria-label="Record view">{([['Table',Table2],['Board',GitBranch],['List',LayoutList]] as const).map(([v,Icon])=><button key={v} aria-pressed={view===v} onClick={()=>switchView(v)}><Icon size={15}/> {v}</button>)}</div>
-     <label className="inline-search"><Search size={16}/><input aria-label="Search records" placeholder="Search records…" value={filters.query} onChange={e=>setFilter('query',e.target.value)}/></label>
+     <SearchField shape="rounded" aria-label="Search records" placeholder="Search records…" value={filters.query} onChange={value=>setFilter('query',value)}/>
      <button className="button" aria-expanded={showFilters} onClick={()=>setShowFilters(!showFilters)}><Filter size={14}/> Filters</button>
      {view==='Table'&&<button className="button" aria-expanded={showCols} onClick={()=>setShowCols(!showCols)}><Columns3 size={15}/> Columns</button>}
      <select aria-label="Saved views" value="" onChange={e=>{const item=quickViews.find(v=>v.name===e.target.value);setFilters(item?.filters??defaultFilters);setPage(0);setSelected([])}}><option value="">Saved views</option><option value="all">All records</option>{quickViews.map(v=><option key={v.name}>{v.name}</option>)}</select>
@@ -168,18 +179,96 @@ export function RecordDetail({id,onClose,onEdit,onAI,onFavourite,favourite}:{id:
    notify('Follow-up scheduled')
    setTaskDate('')
  }
- return <>
+ const quotes=related.quotes.filter(q=>current(q).draft.leadId===id)
+ const calls=related.calls.filter(call=>call.leadId===id)
+ const tasks=taskSeed(d,workspace).filter(task=>task.customer===id)
+ const upcoming=tasks.filter(task=>task.status!=='Done').sort((a,b)=>a.date.localeCompare(b.date))
+ const property=workspace.industry==='real'?estate(d):undefined
+ const units=property?.units.filter(unit=>property.shortlists[id]?.includes(unit.id))??[]
+ const visits=property?.visits.filter(visit=>visit.leadId===id)??[]
+ const properties=property?.requirements[id]
+ const reservation=property?.reservations.find(item=>item.leadId===id&&item.status!=='Cancelled')
+ const journey=['Enquiry','Qualification','Matching','Site visit','Negotiation','Quotation','Reservation','Booking','Closed']
+ const stagePosition:Record<string,number>={'New Lead':0,Contacted:0,Qualified:1,Interested:2,'Properties Shared':2,'Site Visit Scheduled':3,'Site Visit Completed':3,Negotiation:4,Booking:7,'Deal Closed':8}
+ const stageProgress=stagePosition[record.stage]
+ const journeyPosition=stageProgress===undefined?undefined:Math.max(stageProgress,reservation?.status==='Closed'?8:reservation?.status==='Booked'?7:reservation?6:quotes.length?5:0)
+
+ const tabs=['Activity','Notes','Follow-ups','Communications','Documents','Related']
+ const activity=record.activity.filter(entry=>tab==='Activity'||tab==='Notes'&&entry.text.startsWith('Note:')||tab==='Follow-ups'&&entry.text.startsWith('Scheduled follow-up')||tab==='Communications'&&/^(Call|Email|WhatsApp):/.test(entry.text)||tab==='Documents'&&entry.text.startsWith('Document:'))
+ const initials=record.name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()
+ return <article className="customer-workspace">
   <button className="text-link detail-back" onClick={onClose}><ArrowLeft size={15}/> Back to {plural(t.lead.toLowerCase())}</button>
-  <div className="page-heading"><div className="detail-title"><Avatar name={record.name}/><div><h1>{record.name}</h1><p>{record.company||t.lead} · {record.stage}</p></div></div><div className="page-actions"><button className="button" onClick={onFavourite}>{favourite?'Remove favourite':'Add favourite'}</button><button className="button" onClick={onAI}>Ask Copilot</button><button className="button primary" disabled={role==='Viewer'} onClick={onEdit}>Edit record</button></div></div>
-  <div className="context-navigation" aria-label="Lead workflows">{workspace.industry==='real'&&<button onClick={()=>navigate('estate','match~'+id)}>Property qualification and matching</button>}<button onClick={()=>navigate('qualification',id)}>Qualification · {qualification?.status??'Unqualified'}</button><button onClick={()=>navigate('telecalling','call-'+id)}>Simulate call</button><button onClick={()=>navigate('quotes','new-'+id)}>Create quotation</button><button onClick={()=>navigate('calendar','new-'+id)}>Schedule appointment</button><button onClick={()=>navigate('inbox')}>Customer inbox</button></div>
-  <div className="detail-grid"><section className="panel detail-properties"><h2>Record details</h2><dl><div><dt>Email</dt><dd>{record.email||'—'}</dd></div><div><dt>Phone</dt><dd>{record.phone||'—'}</dd></div><div><dt>Source</dt><dd>{record.source}</dd></div><div><dt>Owner</dt><dd>{record.owner}</dd></div>{workspace.industry==='real'&&<div><dt>Lead age</dt><dd>{Math.max(0,Math.floor((Date.now()-Date.parse(record.created))/86400000))} days</dd></div>}<div><dt>Value</dt><dd>{money(record.value)}</dd></div><div><dt>Stage</dt><dd><select value={record.stage} disabled={role==='Viewer'} aria-label="Record stage" onChange={e=>log(`Moved to ${e.target.value}`,{stage:e.target.value})}>{d.stages.map(s=><option key={s}>{s}</option>)}</select></dd></div>{visibleFields(d).map(f=><div key={f.id}><dt>{f.label}</dt><dd>{record.custom[f.id]||'—'}</dd></div>)}<div><dt>Tags</dt><dd>{record.tags.join(', ')||'—'}</dd></div></dl></section>
-  <div className="detail-main">{(related.quotes.some(q=>current(q).draft.leadId===id)||related.calls.some(c=>c.leadId===id))&&<section className="panel detail-properties"><h2>Related quotations and calls</h2><div className="page-actions">{related.quotes.filter(q=>current(q).draft.leadId===id).map(q=><button className="button" key={q.id} onClick={()=>navigate('quotes',q.id)}>{q.number} · {q.state}</button>)}{related.calls.filter(c=>c.leadId===id).map(c=><button className="button" key={c.id} onClick={()=>navigate('telecalling',c.id)}>Call · {dateLabel(c.date)}</button>)}</div></section>}<section className="panel detail-properties"><h2>AI summary <span className="badge">Simulated</span></h2><p>{record.name} came through {record.source}. {record.owner} owns this {t.lead.toLowerCase()} at the {record.stage} stage.</p><div className="score-row"><span><strong>{record.intent}/100</strong>Buying intent</span><span><strong>{record.risk}/100</strong>Fraud risk</span><span><strong>{record.verified?'Verified':'Unverified'}</strong>Contact verification</span></div><details><summary>Score evidence</summary><p>Fixture scores simulate review signals. Buying intent is independent of fraud risk and contact verification.</p></details></section>
-  <section className="panel detail-properties"><div className="segmented">{['Activity','Notes','Follow-ups','Communications','Documents'].map(s=><button key={s} aria-pressed={tab===s} onClick={()=>setTab(s)}>{s}</button>)}</div>
-  {tab==='Notes'&&role!=='Viewer'&&<form onSubmit={e=>{e.preventDefault();if(note.trim()){log(`Note: ${note.trim()}`);setNote('');notify('Note added')}}}><label>Internal note<textarea rows={3} value={note} onChange={e=>setNote(e.target.value)} required/></label><button className="button primary">Add note</button></form>}
-  {tab==='Follow-ups'&&role!=='Viewer'&&<form onSubmit={e=>{e.preventDefault();followUp()}}><label>Follow-up date<input type="date" value={taskDate} onChange={e=>setTaskDate(e.target.value)} required/></label><button className="button primary"><CalendarClock size={15}/> Schedule follow-up</button></form>}
-  {tab==='Documents'&&role!=='Viewer'&&<label>Attach document (filename only)<input type="file" onChange={e=>{const f=e.target.files?.[0];if(f)log(`Document: ${f.name}`)}}/></label>}
-  <ul className="timeline">{record.activity.filter(a=>tab==='Activity'||(tab==='Notes'&&a.text.startsWith('Note:'))||(tab==='Follow-ups'&&a.text.startsWith('Scheduled follow-up'))||(tab==='Communications'&&/^(Call|Email|WhatsApp):/.test(a.text))||(tab==='Documents'&&a.text.startsWith('Document:'))).map(a=><li key={a.id}><InboxDot/><div><strong>{a.text}</strong><small>{dateLabel(a.date)}</small></div></li>)}</ul>
-  {tab==='Communications'&&<p className="muted">Open the inbox to review and simulate customer replies.</p>}
-  </section></div></div>
- </>
+  <header className="customer-header">
+   <BoardAvatar initials={initials} size="lg" color="blue"/>
+   <div className="customer-identity"><h1>{record.name}</h1><p>{[record.company||t.lead,record.stage].join(' · ')}</p><div className="customer-contact">{record.email&&<a href={'mailto:'+record.email}>{record.email}</a>}{record.phone&&<a href={'tel:'+record.phone}>{record.phone}</a>}</div></div>
+   <div className="page-actions">
+    <Button variant="secondary" iconOnly leadingIcon={RiStarLine} aria-label={favourite?'Remove favourite':'Add favourite'} aria-pressed={favourite} onClick={onFavourite}/>
+    <Dropdown><DropdownTrigger className="customer-overflow" aria-label="More lead actions"><RiMoreLine size={20}/></DropdownTrigger><DropdownPopover variant="compact" aria-label="Lead actions">
+     <DropdownItem onSelect={onAI}>Ask Copilot</DropdownItem>
+     <DropdownItem onSelect={()=>navigate('inbox')}>Customer inbox</DropdownItem>
+     <DropdownItem onSelect={()=>navigate('calendar','new-'+id)}>Schedule appointment</DropdownItem>
+     <DropdownItem onSelect={()=>navigate('quotes','new-'+id)}>Create quotation</DropdownItem>
+     {property&&<DropdownItem onSelect={()=>navigate('estate','match~'+id)}>Property qualification and matching</DropdownItem>}
+    </DropdownPopover></Dropdown>
+    <Button leadingIcon={RiEditLine} disabled={role==='Viewer'} onClick={onEdit}>Edit record</Button>
+   </div>
+  </header>
+  <div className="customer-layout">
+   <div className="customer-main">
+   <section className="customer-panel customer-next-action"><div><h2>Next follow-up</h2><p>{upcoming[0]?upcoming[0].title+' · '+dateLabel(upcoming[0].date+'T12:00:00'):'No follow-up scheduled'}</p></div><Button variant="secondary" disabled={role==='Viewer'} onClick={()=>setTab('Follow-ups')}>{upcoming.length?'View follow-ups':'Plan follow-up'}</Button></section>
+   <section className="customer-panel customer-history">
+    <Tabs aria-label="Customer workspace" selectedKey={tab} onSelectionChange={key=>setTab(String(key))}>
+     <TabList aria-label="Customer workspace views" className="overflow-x-auto">{tabs.map(name=><Tab key={name} id={name}>{name}</Tab>)}</TabList>
+     <TabPanel key={tab} id={tab} className="customer-tab-panel">
+      <h2>{tab==='Related'?'Related records':tab==='Activity'?'Activity timeline':tab}</h2>
+      {tab==='Notes'&&role!=='Viewer'&&<form className="business-form" onSubmit={e=>{e.preventDefault();if(note.trim()){log('Note: '+note.trim());setNote('');notify('Note added')}}}><label>Internal note<textarea rows={3} value={note} onChange={e=>setNote(e.target.value)} required/></label><Button type="submit">Add note</Button></form>}
+      {tab==='Follow-ups'&&<>{upcoming.length>0&&<ul className="customer-related">{upcoming.map(task=><li key={task.id}><button onClick={()=>navigate('tasks',task.id)}>{task.title}<small>{dateLabel(task.date+'T12:00:00')} · {task.owner}</small></button></li>)}</ul>}
+       {role!=='Viewer'&&<form className="customer-follow-up" onSubmit={e=>{e.preventDefault();followUp()}}><label>Follow-up date<input type="date" value={taskDate} onChange={e=>setTaskDate(e.target.value)} required/></label><Button type="submit">Schedule follow-up</Button></form>}</>}
+      {tab==='Communications'&&<><div className="page-actions"><Button variant="secondary" leadingIcon={RiPhoneLine} onClick={()=>navigate('telecalling','call-'+id)}>Simulate call</Button><Button variant="secondary" onClick={()=>navigate('inbox')}>Open inbox</Button></div>
+       <ul className="customer-related">{calls.map(call=><li key={call.id}><button onClick={()=>navigate('telecalling',call.id)}>Call · {dateLabel(call.date)}<small>{call.outcome}</small></button></li>)}</ul></>}
+      {tab==='Documents'&&role!=='Viewer'&&<><p className="muted">Attach a document reference. This demo records the filename locally.</p><FileUpload onUploadComplete={file=>log('Document: '+file.name)}/></>}
+      {tab==='Related'&&<div className="customer-relationships">
+       <section><h3>Quotations</h3><ul className="customer-related">{quotes.map(q=><li key={q.id}><button onClick={()=>navigate('quotes',q.id)}>{q.number} · {q.state}<small>{current(q).draft.title}</small></button></li>)}</ul>{!quotes.length&&<p className="muted">No quotations yet.</p>}</section>
+       <section><h3>Appointments</h3><ul className="customer-related">{tasks.filter(task=>task.kind==='Appointment').map(task=><li key={task.id}><button onClick={()=>navigate('calendar',task.id)}>{task.title}<small>{task.date} · {task.status}</small></button></li>)}{visits.map(visit=><li key={visit.id}><button onClick={()=>navigate('estate','visits~'+visit.id)}>Site visit · {visit.status}<small>{visit.location}</small></button></li>)}</ul></section>
+       {property&&<section><h3>Shortlisted properties</h3><ul className="customer-related">{units.map(unit=><li key={unit.id}><button onClick={()=>navigate('estate','inventory~'+unit.projectId)}>{property.projects.find(p=>p.id===unit.projectId)?.name} · {unit.name}<small>{money(unit.price)}</small></button></li>)}</ul><Button variant="secondary" onClick={()=>navigate('estate','match~'+id)}>Property matching</Button></section>}
+      </div>}
+      {tab!=='Related'&&<ul className="timeline">{activity.map(entry=><li key={entry.id}><InboxDot/><div><strong>{entry.text}</strong><small>{dateLabel(entry.date)}</small></div></li>)}</ul>}
+      {!activity.length&&['Activity','Notes'].includes(tab)&&<p className="muted">Nothing recorded here yet.</p>}
+     </TabPanel>
+    </Tabs>
+   </section>
+    <section className="customer-panel">
+     <Accordion defaultExpandedKeys={['requirements']}>
+      <AccordionItem id="requirements" title="Customer requirements"><dl className="customer-fields">
+       {visibleFields(d).filter(field=>record.custom[field.id]).map(field=><div key={field.id}><dt>{field.label}</dt><dd>{record.custom[field.id]}</dd></div>)}
+       {properties&&<><div><dt>Preferred locations</dt><dd>{properties.locations}</dd></div><div><dt>Budget</dt><dd>{money(properties.min)} – {money(properties.max)}</dd></div></>}
+       <div><dt>Source</dt><dd>{record.source}</dd></div>{record.tags.length>0&&<div><dt>Tags</dt><dd>{record.tags.join(', ')}</dd></div>}
+      </dl></AccordionItem>
+     </Accordion>
+    </section>
+   </div>
+   <aside className="customer-rail">
+    <section className="customer-panel customer-next">
+     <h2>Sales status</h2>
+     <div className="customer-meta"><span>Assigned to</span><strong>{record.owner||'Unassigned'}</strong></div>
+     <div className="customer-meta"><span>Opportunity value</span><strong>{money(record.value)}</strong></div>
+     <Select label="Record stage" selectedKey={record.stage} isDisabled={role==='Viewer'} triggerClassName="w-full" onSelectionChange={key=>{if(key)log('Moved to '+key,{stage:String(key)})}}>{d.stages.map(stage=><SelectItem key={stage} id={stage}>{stage}</SelectItem>)}</Select>
+     <Button variant="secondary" trailingIcon={RiArrowRightLine} onClick={()=>navigate('qualification',id)}>Qualification · {qualification?.status??'Unqualified'}</Button>
+    </section>
+    {property&&<section className="customer-panel customer-next">
+     <h2>Property journey</h2>
+     <ol className="customer-journey" aria-label="Property sales milestones">{journey.map((step,index)=><li key={step} aria-current={index===journeyPosition?'step':undefined}>{step}</li>)}</ol>
+     <Button variant="secondary" trailingIcon={RiArrowRightLine} onClick={()=>navigate('estate',reservation?'reservations~'+reservation.id:'match~'+id)}>{reservation?'View reservation or booking':'Review property matches'}</Button>
+    </section>}
+    <section className="customer-panel customer-evidence">
+     <div className="customer-section-heading"><h2>Lead signals</h2><Chip variant="subtle" color="neutral">Simulated</Chip></div>
+     <Meter value={record.intent} label="Buying intent" tone="accent"/>
+     <Meter value={record.risk} label="Fraud risk" tone={record.risk>=70?'error':record.risk>=40?'warning':'success'}/>
+     <Chip variant="subtle" color={record.verified?'lime':'neutral'}>{record.verified?'Verified contact':'Unverified contact'}</Chip>
+     <Accordion><AccordionItem title="Score evidence"><p>These demo scores track buying intent, fraud risk and contact verification independently.</p><Button variant="secondary" onClick={onAI}>Ask Copilot</Button></AccordionItem></Accordion>
+    </section>
+
+   </aside>
+  </div>
+ </article>
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import {Switch} from "@/components/base/switch/switch";
+
 import {
   ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bell, Building2, Check, ChevronRight, Columns3,
   Database, FileText, History, LayoutDashboard, ListTree, Mail, Plug2, Settings2,
@@ -105,7 +107,7 @@ function Table({ headers, children }: { headers: string[]; children: ReactNode }
 }
 
 function CheckField({ children, checked, disabled, onChange }: { children: ReactNode; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void }) {
-  return <label className="settings-check"><input className="settings-control" type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />{children}</label>;
+  return <Switch isSelected={checked} isDisabled={disabled} onChange={onChange}>{children}</Switch>;
 }
 
 function submitData(event: FormEvent<HTMLFormElement>) {

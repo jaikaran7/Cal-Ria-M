@@ -43,6 +43,8 @@ test('labeled sidebar collapses and preserves workspace and organisation switchi
  await page.goto('/')
  const nav=page.getByRole('navigation',{name:'Main navigation'})
  await expect(nav.getByRole('button',{name:'Overview',exact:true})).toHaveAttribute('aria-current','page')
+ await expect(nav.getByRole('button',{name:'Research studio'})).toBeHidden()
+ await nav.getByRole('button',{name:'Knowledge & AI',exact:true}).click()
  await expect(nav.getByRole('button',{name:'Research studio'})).toBeVisible()
  await page.getByRole('button',{name:'Collapse navigation'}).click()
  await expect(nav.getByRole('button',{name:'Research studio'})).toBeHidden()
@@ -113,4 +115,21 @@ test('industry labels and forms remain usable across all templates',async({page}
    }
   })
  }
+})
+
+test('command palette searches within the current workspace and opens linked records',async({page})=>{
+ await page.goto('/')
+ const input=page.getByRole('searchbox',{name:'Search pages and records'})
+ await page.keyboard.press('Control+k')
+ await input.fill('Confirm next appointment')
+ await page.getByRole('menuitem',{name:/Confirm next appointment/}).click()
+ await expect(page.getByRole('dialog',{name:'Confirm next appointment'})).toBeVisible()
+ await page.keyboard.press('Escape')
+ await page.getByRole('button',{name:'Switch workspace'}).click()
+ await page.getByRole('button',{name:/Hyderabad sales/}).click()
+ await page.keyboard.press('Control+k')
+ await input.fill('Cedar Heights')
+ await page.getByRole('menuitem').getByText('Cedar Heights',{exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Cedar Heights',exact:true})).toBeVisible()
+ await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Projects & inventory'})).toHaveAttribute('aria-current','page')
 })

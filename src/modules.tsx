@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {Drawer,DrawerHeader,DrawerBody} from '@/components/base/drawer/drawer'
+import {SearchField} from '@/components/base/search-field/search-field'
+import {Pagination} from '@/components/base/pagination/pagination'
+import {Chip} from '@/components/base/badges/chip'
+import {Avatar} from '@/components/base/avatar/avatar'
+import { Dialog as WorkspaceDialog } from "./records";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, Building2, CalendarDays, Check, ChevronDown,
   CircleCheck, Inbox, Mail, MessageCircle, Paperclip, Phone, Plus,
@@ -53,17 +59,12 @@ function csv(name: string, rows: LocalRecord[]) {
 }
 
 function Dialog({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
-  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
-  useEffect(() => { if (dialog && !dialog.open) dialog.showModal(); }, [dialog]);
-  return <dialog ref={setDialog} className="op-dialog" onCancel={event => { event.preventDefault(); close(); }} aria-label={title}>
-    <div className="op-dialog-head"><h2>{title}</h2><button type="button" className="op-icon" title="Close dialog" onClick={close}><X size={17}/></button></div>
-    <div className="op-dialog-body">{children}</div>
-  </dialog>;
+  return <WorkspaceDialog title={title} onClose={close}><div className="op-dialog-body">{children}</div></WorkspaceDialog>;
 }
 
 function Status({ value }: { value: string }) {
   const kind = ["Available", "Active", "Confirmed", "Accepted", "Paid", "Done", "Resolved"].includes(value) ? "good" : ["Overdue", "Cancelled", "Declined"].includes(value) ? "warning" : "";
-  return <span className={"op-status " + kind}>{value || "—"}</span>;
+  return <Chip variant="subtle" color={kind==="good"?"lime":kind==="warning"?"rose":"neutral"}>{value || "—"}</Chip>;
 }
 
 function Empty({ children }: { children: ReactNode }) {
@@ -198,7 +199,8 @@ function Detail({ collection, row, data, people, owners, customFields, close, ed
   const paid = payments.filter(payment => payment.status === "Paid").reduce((sum, payment) => sum + Number(payment.amount), 0);
   const total = quoteTotal(row);
   const printable = collection === "quotes" || collection === "payments";
-  return <Dialog title={collection === "payments" ? "Simulated receipt" : row.title} close={close}>
+  const title=collection === "payments" ? "Simulated receipt" : row.title;
+  const content=<>
     <div className="op-print-region">
       {printable && <p className="op-muted">Local preview · {collection === "payments" ? "Simulated payment receipt" : row.title}</p>}
       {customer && <button className="op-inline" onClick={() => { close(); openLead(customer.id); }}>{customer.name}<ArrowRight size={14}/></button>}
@@ -225,7 +227,8 @@ function Detail({ collection, row, data, people, owners, customFields, close, ed
       {collection === "contacts" && row.leadId && <section><h3>Communication activity</h3>{!(data.inbox || []).some(item => item.customer === row.leadId) && <p className="op-muted">No conversations linked.</p>}{(data.inbox || []).filter(item => item.customer === row.leadId).flatMap(item => readList<Message>(item.messages).map(message => <p key={item.id + message.id}>{item.channel} · {message.text}</p>))}</section>}
     </div>
     <div className="op-dialog-actions">{printable && <button className="op-button" onClick={() => window.print()}><Printer size={15}/> Print preview</button>}{edit && <button className="op-button op-primary" onClick={edit}>Edit record</button>}</div>
-  </Dialog>;
+  </>;
+  return printable?<Dialog title={title} close={close}>{content}</Dialog>:<Drawer isOpen size="lg" onOpenChange={open=>{if(!open)close()}} aria-label={title}><DrawerHeader title={title}/><DrawerBody>{content}</DrawerBody></Drawer>;
 }
 
 const channelIcons = [MessageCircle, Mail, Inbox, MessageCircle, Phone];
@@ -388,7 +391,7 @@ function OperationalPage({ page, route, title, itemName, people, owners, data, u
   const [part, setPart] = useState(0);
   const [sort, setSort] = useState({ field: "title", ascending: true });
   const [editing, setEditing] = useState<LocalRecord|undefined>(()=>route.startsWith("new")&&!readOnly?record(uid(),"",{date:day(),kind:page==="calendar"?"Appointment":"Task",customer:route.startsWith("new-")?route.slice(4):""}):undefined);
-  const [viewId, setViewId] = useState("");
+  const [viewId, setViewId] = useState(() => data[collection]?.some(row => row.id === route) ? route : "");
   const [deleteId, setDeleteId] = useState("");
   const [period, setPeriod] = useState("30");
   const [compare, setCompare] = useState(false);
@@ -453,14 +456,14 @@ function OperationalPage({ page, route, title, itemName, people, owners, data, u
     {page === "marketing" && marketingTab === "Integrations" && <IntegrationSetup readOnly={readOnly} rows={data.integrations} update={change => update("integrations", change)} notify={notify}/>}
     {page === "calendar" && <Calendar rows={rows} view={row => setViewId(row.id)} create={date => { if (!readOnly) create(date); }}/>}
     {isList && marketingTab !== "Integrations" && <div className="op-panel">
-      <div className="op-toolbar"><label className="op-search"><Search size={15}/><input aria-label={"Search " + title.toLowerCase()} placeholder={"Search " + title.toLowerCase()} value={query} onChange={event => { setQuery(event.target.value); setPart(0); }}/></label>
+      <div className="op-toolbar"><SearchField shape="rounded" aria-label={"Search " + title.toLowerCase()} placeholder={"Search " + title.toLowerCase()} value={query} onChange={value=>{setQuery(value);setPart(0);}}/>
       {page === "tasks" && <select aria-label="Task scope" value={scope} onChange={event => { setScope(event.target.value); setPart(0); }}><option>All tasks</option><option>My tasks</option><option>Team tasks</option></select>}
       {filters.length > 0 && <select aria-label="Filter by status" value={filter} onChange={event => { setFilter(event.target.value); setPart(0); }}><option value="">All statuses</option>{filters.map(value => <option key={value}>{value}</option>)}</select>}
       <span className="op-muted">{sorted.length} {sorted.length === 1 ? "record" : "records"}</span></div>
       {sorted.length ? <div className="op-table-wrap"><table className="op-table">
         <thead><tr>{[{ key: "title", label: "Name" }, ...columnNames].map(column => <th key={column.key} aria-sort={sort.field === column.key ? sort.ascending ? "ascending" : "descending" : "none"}><button onClick={() => setSort(current => ({ field: column.key, ascending: current.field === column.key ? !current.ascending : true }))}>{column.label} {sort.field === column.key && <ChevronDown size={12} className={sort.ascending ? "op-ascending" : ""}/>}</button></th>)}<th>Actions</th></tr></thead>
         <tbody>{sorted.slice(pageIndex * 10, pageIndex * 10 + 10).map(row => <tr key={row.id}>
-          <td><button className="op-record-link" onClick={() => setViewId(row.id)}>{collection === "contacts" && <span className="op-avatar" aria-hidden="true">{initials(row.title)}</span>}{collection === "companies" && <Building2 size={15}/>} {row.title}</button></td>
+          <td><button className="op-record-link" onClick={() => setViewId(row.id)}>{collection === "contacts" && <Avatar size="sm" color="blue" initials={initials(row.title)} aria-hidden="true"/>}{collection === "companies" && <Building2 size={15}/>} {row.title}</button></td>
           {columnNames.map(column => <td key={column.key}>{render(row, column.key)}</td>)}
           <td><div className="op-actions">{collection === "tasks" && row.status !== "Done" && !readOnly && <button className="op-icon" title={"Complete " + row.title} onClick={() => {
             update(collection, current => {
@@ -474,7 +477,7 @@ function OperationalPage({ page, route, title, itemName, people, owners, data, u
           }}><Check size={15}/></button>}
           {!readOnly && <button className="op-button op-small" onClick={() => setEditing(row)}>Edit</button>}{!readOnly && <button className="op-icon" title={"Delete " + row.title} onClick={() => setDeleteId(row.id)}><X size={15}/></button>}</div></td>
         </tr>)}</tbody></table></div> : <Empty>{query || filter ? "No records match these filters." : "No records yet. Create one to get started."}</Empty>}
-      {sorted.length > 10 && <div className="op-pagination"><span>Page {pageIndex + 1} of {Math.ceil(sorted.length / 10)}</span><button className="op-icon" title="Previous page" disabled={pageIndex <= 0} onClick={() => setPart(pageIndex - 1)}><ArrowLeft size={15}/></button><button className="op-icon" title="Next page" disabled={(pageIndex + 1) * 10 >= sorted.length} onClick={() => setPart(pageIndex + 1)}><ArrowRight size={15}/></button></div>}
+      {sorted.length > 10 && <div className="op-pagination"><Pagination page={pageIndex+1} totalPages={Math.ceil(sorted.length/10)} onChange={next=>setPart(next-1)}/></div>}
     </div>}
     {active && !editing && <Detail collection={collection} row={active} data={data} people={people} owners={owners} customFields={customFields} close={() => setViewId("")} edit={readOnly ? undefined : () => setEditing(active)} openLead={openLead}/>}
     {editing && <Editor collection={collection} row={editing} title={(rows.some(row => row.id === editing.id) ? "Edit " : "New ") + itemName.toLowerCase()} data={data} people={people} owners={owners} customFields={customFields} save={save} close={() => setEditing(undefined)}/>}

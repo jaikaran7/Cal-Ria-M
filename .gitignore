@@ -9,3 +9,6 @@ next-env.d.ts
 
 .next-business-dev/
 .next-refinement/
+
+.next-redesign-dev/
+.next-redesign/

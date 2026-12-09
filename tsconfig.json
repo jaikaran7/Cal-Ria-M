@@ -1,6 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    },
     "lib": [
       "dom",
       "dom.iterable",
@@ -27,9 +32,11 @@
     "**/*.ts",
     "**/*.tsx",
     ".next-build/types/**/*.ts",
+    ".next-redesign-dev/types/**/*.ts",
+    ".next-refinement/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-refinement/types/**/*.ts"
+    ".next-redesign/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

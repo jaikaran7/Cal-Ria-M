@@ -73,7 +73,7 @@ export function DemoWalkthrough({step,onStepChange,onClose,go}:{step:number;onSt
   state.notify('Real estate demonstration is ready');onStepChange(0);go('dashboard');setConfirmReset(false)
  }
  const advance=(next:number)=>onStepChange(Math.max(0,Math.min(steps.length-1,next)))
- return <Dialog title="Product walkthrough" onClose={onClose}><div className="demo-walkthrough">
+ return <Dialog title="Product walkthrough" onClose={onClose} size="xl"><div className="demo-walkthrough">
   <div className="demo-intro"><span className="demo-kicker">CAL-RIA-M · {realEstate?'REAL ESTATE DEMO':'UNIVERSAL PRODUCT DEMO'}</span><h2>{realEstate?'From first enquiry to a booked property':'One workspace for customer work and delivery'}</h2><p>{realEstate?'Follow one connected property-sales journey using fictional Hyderabad businesses and local demonstration data.':'A short introduction to the shared CRM, quotation and operations workflow.'}</p><button className="demo-mode-switch" onClick={realEstate?openUniversal:openReal}>{realEstate?'Switch to short universal demo':'Switch to 15-step real estate journey'} <ArrowRight size={13}/></button></div>
   <div className="demo-progress"><div><span>Step {active+1} of {steps.length}</span><span>{Math.round((active+1)/steps.length*100)}%</span></div><progress max={steps.length} value={active+1}/></div>
   <div className="demo-current"><div className="demo-step-number">{String(active+1).padStart(2,'0')}</div><div><span className="demo-kicker">CURRENT STOP</span><h3>{item.title}</h3><p>{item.cue}</p><small>{item.handoff}</small></div></div>

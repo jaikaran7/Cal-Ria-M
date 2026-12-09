@@ -1,4 +1,7 @@
 'use client'
+import {Dropdown,DropdownTrigger,DropdownPopover,DropdownItem} from '@/components/base/dropdown/dropdown'
+import {Button} from '@/components/base/buttons/button'
+import {RiArrowRightLine} from '@remixicon/react'
 import {useState} from 'react'
 import Image from 'next/image'
 import {ArrowLeft,ArrowRight,Check,ChevronRight,Copy,Download,ImagePlus,Mic,Plus,Printer,Send,Trash2} from 'lucide-react'
@@ -16,7 +19,7 @@ import {PriceBooks,TemplateDesigner} from './quote-settings'
 const states=['All quotations','Drafts','Pending approvals','Approved','Sent','Accepted','Rejected','Expired','Revision requested']
 const stateLabel=(tab:string)=>tab==='Drafts'?'Draft':tab==='Pending approvals'?'Pending approval':tab
 const matches=(q:Quote,tab:string)=>tab==='All quotations'||statusOf(q)===stateLabel(tab)
-const tabs=['Overview',...states,'Templates','Price books','Version history']
+const mainViews=['Overview','All quotations','Drafts','Pending approvals','Accepted']
 const formatDate=(value:string)=>value?dateLabel(value):'—'
 const numberOrNull=(v:string)=>v===''?null:Number(v)
 
@@ -50,7 +53,11 @@ export function Quotations({route='',openLead}:{route?:string;openLead:(id:strin
  }
  return <div className="business-page">
   <Heading title="Quotations" description={`${workspace.name} · Draft, review and deliver customer proposals`} actions={<><button className="button" onClick={exportRows}><Download size={15}/> Export {selected.length?'selected':''}</button><button className="button primary" disabled={readOnly} onClick={()=>navigate('quotes','new')}><Plus size={17}/> Create quotation</button></>}/>
-  <Tabs items={tabs} active={visible} onSelect={select}/>
+  <div className="quote-view-bar"><Tabs items={mainViews} active={visible} onSelect={select}/>
+   <Dropdown><DropdownTrigger className="button" aria-label="More quotation views">{mainViews.includes(visible)?'More views':visible}</DropdownTrigger><DropdownPopover aria-label="More quotation views" variant="compact">
+    {states.filter(state=>!mainViews.includes(state)).concat('Version history','Templates','Price books').map(view=><DropdownItem key={view} selected={visible===view} onSelect={()=>select(view)}>{view}</DropdownItem>)}
+   </DropdownPopover></Dropdown>
+  </div>
   {visible==='Overview'&&<div className="quote-overview"><Section title="Approval and delivery" sub="Live workspace counts"><div className="business-metric-stack">{[['Drafts','drafts'],['Pending approvals','approvals'],['Sent','sent'],['Accepted','accepted']].map(([label,route])=><button key={label} onClick={()=>navigate('quotes',route)}><span>{label}</span><strong>{b.quotes.filter(q=>matches(q,label)).length}</strong><ChevronRight size={15}/></button>)}</div></Section><Section title="Quotation value" sub="Totals use reviewed line amounts and taxes."><div className="quote-value"><span>Accepted proposal value</span><strong>{inr(b.quotes.filter(q=>q.state==='Accepted').reduce((n,q)=>{const d=current(q).draft;return n+calculate(d,d.packages.find(p=>p.id===q.responsePackage)??d.packages[0]).total},0))}</strong></div><p className="muted">Use templates and approved price items to standardise new proposals.</p></Section></div>}
   {visible==='Version history'?<Section title="Version history"><ul className="business-timeline">{b.quotes.flatMap(q=>q.versions.map(v=>({q,v}))).sort((a,b)=>b.v.created.localeCompare(a.v.created)).map(({q,v})=><li key={q.id+v.number}><button className="text-link" onClick={()=>navigate('quotes',q.id)}>{q.number} · v{v.number}</button><span>{v.reason}</span><small>{v.actor} · {formatDate(v.created)}</small></li>)}</ul>{!b.quotes.length&&<Empty text="No recorded versions yet."/>}</Section>:<section className="panel business-table-panel">
    <div className="business-toolbar"><label className="inline-search"><input aria-label="Search quotations" placeholder="Search quotations…" value={search} onChange={e=>{setSearch(e.target.value);setSelected([])}}/></label><select aria-label="Filter quotation creator" value={creator} onChange={e=>{setCreator(e.target.value);setSelected([])}}><option value="">All creators</option>{[...new Set(b.quotes.map(q=>q.actor))].map(a=><option key={a}>{a}</option>)}</select><select aria-label="Filter quotation delivery" value={delivery} onChange={e=>{setDelivery(e.target.value);setSelected([])}}><option value="">All delivery states</option><option>Delivered</option><option>Undelivered</option></select><button className="button" onClick={()=>{localStorage.setItem('quote-view:'+workspace.id,JSON.stringify({search,creator,delivery}));setSaved(true)}}>{saved?'View saved':'Save view'}</button><button className="button" onClick={()=>{const values=JSON.parse(localStorage.getItem('quote-view:'+workspace.id)||'null') as {search:string;creator:string;delivery:string}|null;if(values){setSearch(values.search);setCreator(values.creator);setDelivery(values.delivery);setSelected([])}}}>Load saved view</button><span className="muted">{selected.length?selected.length+' selected':visibleRows.length+' quotations'}</span></div>
@@ -101,7 +108,7 @@ function QuoteComposer({initialLead,initialDraft,quote,close}:{initialLead?:stri
     {mode==='Voice'&&<VoiceInput value={input} onChange={setInput}/>}
     {mode==='Image'&&<><label className="quote-drop" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();pickFile(e.dataTransfer.files[0])}}><ImagePlus size={20}/> Drop a photograph or choose a file<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>pickFile(e.target.files?.[0])}/></label>{preview&&<><Image unoptimized width={420} height={180} className="quote-image" src={preview} alt="Uploaded quotation notes preview"/><button className="button" onClick={()=>setInput('Site measurement; Confirm material and finish; Installation scope')}>Load sample extraction</button></>}<label>Review extracted requirements<textarea rows={4} value={input} onChange={e=>setInput(e.target.value)}/></label><p className="muted">Demo extraction. Material, quantities, rates and taxes need confirmation.</p></>}
     {mode==='Manual'&&<p className="muted">Enter items and confirmed prices directly in the document editor.</p>}
-    <Feedback {...feedback}/><button className="button primary" disabled={feedback.busy||role==='Viewer'||(mode!=='Manual'&&!input.trim())} onClick={()=>{void generate()}}>{mode==='Manual'?'Open quotation editor':'Generate simulated draft'} <ArrowRight size={15}/></button>
+    <Feedback {...feedback}/><Button trailingIcon={RiArrowRightLine} disabled={feedback.busy||role==='Viewer'||(mode!=='Manual'&&!input.trim())} onClick={()=>void generate()}>{mode==='Manual'?'Open quotation editor':'Generate simulated draft'}</Button>
    </div></Section><Section title="Preparation checklist"><ul className="business-checklist"><li><Check size={15}/> Confirm customer and scope</li><li><Check size={15}/> Verify rates, quantities and taxes</li><li><Check size={15}/> Obtain owner approval before delivery</li></ul></Section></div>
  </div>
  return <div className="business-page quote-editor">
@@ -125,7 +132,7 @@ function QuoteComposer({initialLead,initialDraft,quote,close}:{initialLead?:stri
      <div className="form-grid"><label>Overall discount %<input type="number" min="0" max="100" value={draft.discount} onChange={e=>set('discount',Number(e.target.value))}/></label><label>Advance (INR)<input type="number" min="0" value={draft.advance} onChange={e=>set('advance',Number(e.target.value))}/></label><label><input type="checkbox" checked={draft.taxInclusive} onChange={e=>set('taxInclusive',e.target.checked)}/> Tax-inclusive rates</label><label><input type="checkbox" checked={draft.round} onChange={e=>set('round',e.target.checked)}/> Round to rupee</label></div>
      <label>Payment milestones<textarea rows={2} value={draft.milestones} onChange={e=>set('milestones',e.target.value)}/></label><label>Warranty<textarea rows={2} value={pkg.warranty} onChange={e=>setPackage({warranty:e.target.value})}/></label><label>Terms and conditions<textarea rows={3} value={draft.terms} onChange={e=>set('terms',e.target.value)}/></label><label>Notes<textarea rows={2} value={draft.notes} onChange={e=>set('notes',e.target.value)}/></label>{previous&&<label>Change summary<input value={reason} onChange={e=>setReason(e.target.value)}/></label>}
      {!!issues.length&&<div className="business-warning"><strong>Approval requires</strong><ul>{issues.map((issue,i)=><li key={i}>{issue}</li>)}</ul></div>}
-     <div className="page-actions"><button className="button" disabled={feedback.busy||role==='Viewer'} onClick={()=>void save(false)}>Save draft</button><button className="button primary" disabled={feedback.busy||!!issues.length||role==='Viewer'} onClick={()=>void save(true)}>Request approval</button></div>
+     <div className="page-actions"><button className="button" disabled={feedback.busy||role==='Viewer'} onClick={()=>void save(false)}>Save draft</button><Button disabled={feedback.busy||!!issues.length||role==='Viewer'} onClick={()=>void save(true)}>Request approval</Button></div>
     </div>
    </Section>
    {right&&<aside className="quote-live"><DocumentPreview brand={workspace.org} number={quote?.number??'Draft'} draft={draft} pkg={pkg}/></aside>}

@@ -1,4 +1,5 @@
 'use client'
+import {PillTab,PillTabList} from '@/components/base/tabs/pill-tab'
 import {useEffect,useState,type ReactNode} from 'react'
 import {ArrowRight,AudioLines,Mic,Pause,Play,Square} from 'lucide-react'
 
@@ -10,7 +11,7 @@ export function Section({title,sub,actions,children}:{title:string;sub?:string;a
  return <section className="panel business-section"><div className="section-heading"><div><h2>{title}</h2>{sub&&<p>{sub}</p>}</div>{actions}</div><div className="business-section-body">{children}</div></section>
 }
 export function Tabs({items,active,onSelect}:{items:string[];active:string;onSelect:(name:string)=>void}){
- return <nav className="business-tabs" aria-label="Workspace views">{items.map(i=><button type="button" key={i} className="button" aria-pressed={active===i} onClick={()=>onSelect(i)}>{i}</button>)}</nav>
+ return <nav className="business-tabs" aria-label="Workspace views"><PillTabList aria-label="Views">{items.map(i=><PillTab key={i} className="boardui-workspace-tab" variant="gray" isSelected={active===i} onSelect={()=>onSelect(i)}>{i}</PillTab>)}</PillTabList></nav>
 }
 export function Empty({text,action,label}:{text:string;action?:()=>void;label?:string}){
  return <div className="empty-state"><p>{text}</p>{action&&<button className="button" onClick={action}>{label} <ArrowRight size={14}/></button>}</div>

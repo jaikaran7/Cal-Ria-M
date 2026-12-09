@@ -1,4 +1,5 @@
 'use client'
+import {Button} from '@/components/base/buttons/button'
 import {useEffect,useState} from 'react'
 import {ArrowLeft,ArrowRight,FileText,Phone,Plus,Settings2} from 'lucide-react'
 import {dateLabel,owners,uid,useCRM} from '../crm'
@@ -28,7 +29,7 @@ export function QualificationWorkspace({route='',openLead}:{route?:string;openLe
   <form className="business-form" onSubmit={e=>{e.preventDefault();void feedback.run(async()=>{await qualificationService.save(scope,{leadId:target.id,answers,status,evidence,next,updated:new Date().toISOString()});if(callback){change(scope,(business,d,w)=>{const ops=(d.extra.ops??{}) as OpsData;return {value:undefined,business,data:{...d,extra:{...d.extra,ops:{...ops,tasks:[record(uid(),'Qualification callback · '+target.name,{owner:target.owner,date:callback,customer:target.id,status:'Open',kind:'Follow-up',priority:'High',recurrence:'Once',reminder:'On due date'}),...taskSeed(d,w)]}}}}})}notify('Qualification saved');navigate('qualification')})}}>
    {selectedQuestions.map(q=><label key={q.id}>{q.label}{q.required?' *':''}<input aria-label={q.label} value={answers[q.id]??''} onChange={e=>setAnswers(a=>({...a,[q.id]:e.target.value}))}/></label>)}
    <label>Evidence and override reason<textarea rows={3} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="Customer-provided details or manager notes"/></label><div className="form-grid"><label>Qualification outcome<select value={status} onChange={e=>setStatus(e.target.value as QualificationStatus)}>{outcomes.map(s=><option key={s}>{s}</option>)}</select></label><label>Schedule callback<input type="date" min={day()} value={callback} onChange={e=>setCallback(e.target.value)}/></label></div>
-   <Feedback {...feedback}/><button className="button primary" disabled={feedback.busy||role==='Viewer'||status==='Qualified'&&!!missing.length}>Save qualification</button>
+   <Feedback {...feedback}/><Button type="submit" disabled={feedback.busy||role==='Viewer'||status==='Qualified'&&!!missing.length}>Save qualification</Button>
   </form>
  </Section><aside className="business-sidebar"><Section title="Review summary" sub="Rules-based demo recommendation"><div className="business-form">{missing.length?<div className="business-warning">Missing · {missing.map(q=>q.label).join(', ')}</div>:<span className="badge high">Required information complete</span>}<strong>{next}</strong><p className="muted">Contact verification, fraud risk and buying intent are independent of this qualification decision.</p><div className="page-actions"><button className="button" onClick={()=>openLead(target.id)}>Open lead</button><button className="button" onClick={()=>navigate('telecalling','call-'+target.id)}>Simulate call</button></div></div></Section></aside></div></div>
  const queue=['Qualification queue','Unqualified','Qualified','High priority','Follow-up required','Disqualified','Manual review']

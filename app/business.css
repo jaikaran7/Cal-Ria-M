@@ -10,8 +10,8 @@
 .business-form label,.quote-line label{min-width:0}
 .business-form :is(input,textarea,select):not([type=checkbox]){width:100%}
 .business-tabs{display:flex;gap:5px;align-items:center;overflow:auto;scrollbar-width:thin;padding:3px}
-.business-tabs .button{flex:none;background:transparent;border-color:transparent;color:var(--muted)}
-.business-tabs .button:hover,.business-tabs .button[aria-pressed=true],.quote-editor button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.business-tabs .boardui-workspace-tab{flex:none}
+.quote-editor button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .business-table-panel{overflow:hidden}
 .business-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 13px;border-bottom:1px solid var(--border)}
 .business-toolbar .inline-search input{width:175px}
