@@ -1,12 +1,13 @@
 'use client'
 import {useId,useState} from 'react'
-import {ArrowDownRight,ArrowRight,ArrowUpRight,CalendarDays,ChartNoAxesCombined,CircleDollarSign,Clock3,Ellipsis,Filter,GitBranch,Plus,Settings2,Users} from 'lucide-react'
+import {ArrowDownRight,ArrowRight,ArrowUpRight,CalendarDays,ChartNoAxesCombined,CircleDollarSign,Clock3,FileText,ListTodo,MessageSquareText,Phone,Ellipsis,Filter,GitBranch,Plus,Settings2,Users} from 'lucide-react'
 import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis} from 'recharts'
 import {dateLabel,money,owners,templates,useCRM} from './crm'
+import {business,calculate,current,taskSeed} from './business/model'
 import {day,seedOperations,type OpsData} from './operations-data'
 export function Avatar({name,index=0}:{name:string;index?:number}) {return <span className={`avatar tint-${index%5}`}>{name.split(/\s+/).map(part=>part[0]).slice(0,2).join('').toUpperCase()}</span>}
 export function InboxDot({index=0}:{index?:number}){return <span className={`dot dot-${index%5}`}/>}
-export function Dashboard({go,openLead,create}:{go:(page:string)=>void;openLead:(id:string)=>void;create:()=>void}) {
+export function Dashboard({go,openLead,create,onAI}:{go:(page:string,id?:string)=>void;openLead:(id:string)=>void;create:()=>void;onAI:()=>void}) {
  const {workspaceId,workspaces,db,role}=useCRM()
  const workspace=workspaces.find(w=>w.id===workspaceId)!
  const t=templates[workspace.industry],d=db[workspaceId]
@@ -38,9 +39,31 @@ export function Dashboard({go,openLead,create}:{go:(page:string)=>void;openLead:
  const marketing=(ops?.marketing??seeded.marketing).filter(c=>+new Date(c.date)>=cutoff)
  const spend=marketing.reduce((total,c)=>total+Number(c.amount||0),0)
  const campaignLeads=marketing.reduce((total,c)=>total+Number(c.leads||0),0)
+ const live=business(d,workspace),tasks=taskSeed(d,workspace).filter(task=>!owner||task.owner===owner)
+ const quotationRows=live.quotes.filter(q=>+new Date(q.created)>=cutoff&&(!owner||d.leads.find(l=>l.id===current(q).draft.leadId)?.owner===owner))
+ const approvals=quotationRows.filter(q=>q.state==='Pending approval'),accepted=quotationRows.filter(q=>q.state==='Accepted')
+ const quotesValue=(rows:typeof quotationRows)=>rows.reduce((n,q)=>{const draft=current(q).draft;return n+calculate(draft,draft.packages.find(p=>p.id===q.responsePackage)??draft.packages[0]).total},0)
+ const qualified=live.qualifications.filter(q=>q.status==='Qualified'&&records.some(l=>l.id===q.leadId))
+ const callRows=live.calls.filter(c=>+new Date(c.date)>=cutoff&&(!owner||d.leads.find(l=>l.id===c.leadId)?.owner===owner))
+ const schedule=tasks.filter(task=>task.date===day()&&task.status!=='Done'&&task.kind==='Appointment')
+ const overdue=tasks.filter(task=>task.date<day()&&task.status!=='Done')
+ const appointments=tasks.filter(task=>task.date>=day()&&task.status!=='Done'&&task.kind==='Appointment')
+ const reminders=tasks.filter(task=>task.status!=='Done'&&/payment/i.test(task.title))
+ const workMetrics:[string,string|number,string,string?][]=[
+  ['New leads',records.length,'leads'],['Qualified leads',qualified.length,'qualification','qualified'],['Active opportunities',active.length,'deals'],
+  ['Pending quotations',approvals.length,'quotes','approvals'],['Quotation value',money(quotesValue(quotationRows)),'quotes','all'],['Accepted quotation value',money(quotesValue(accepted)),'quotes','accepted'],
+  ['Upcoming appointments',appointments.length,'calendar'],['Overdue tasks',overdue.length,'tasks','overdue']
+ ]
  const priority=[...active].sort((a,b)=>b.intent-a.intent).slice(0,3)
  return <div className="dashboard">
-  <div className="page-heading dashboard-heading"><div><div className="dashboard-date">{new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</div><h1>Overview</h1><p>Track your pipeline, team performance and follow-up priorities.</p></div><div className="page-actions"><button className="button" onClick={()=>go('settings')}><Settings2 size={15}/> Customize</button><button className="button primary" disabled={role==='Viewer'} onClick={create}><Plus size={17}/> New {t.lead.toLowerCase()}</button></div></div>
+  <div className="page-heading dashboard-heading"><div><div className="dashboard-date">{new Intl.DateTimeFormat('en-IN',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</div><h1>Overview</h1><p>{workspace.name} · {t.name} · Daily business command centre</p></div><div className="page-actions"><button className="button" onClick={()=>go('settings')}><Settings2 size={15}/> Customize</button><button className="button primary" disabled={role==='Viewer'} onClick={create}><Plus size={17}/> New {t.lead.toLowerCase()}</button></div></div>
+  <div className="business-quick-actions">
+   {d.modules.includes('quotes')&&<button className="button primary" disabled={role==='Viewer'} onClick={()=>go('quotes','new')}><FileText size={15}/> Create quotation</button>}
+   {d.modules.includes('tasks')&&<button className="button" disabled={role==='Viewer'} onClick={()=>go('tasks','new')}><ListTodo size={15}/> Create task</button>}
+   {d.modules.includes('calendar')&&<button className="button" disabled={role==='Viewer'} onClick={()=>go('calendar','new')}><CalendarDays size={15}/> Schedule appointment</button>}
+   {d.modules.includes('voice')&&<button className="button" onClick={()=>go('telecalling')}><Phone size={15}/> Start simulated calling</button>}
+   <button className="button" onClick={onAI}><MessageSquareText size={15}/> Ask assistant</button>
+  </div>
   <div className="dashboard-filters"><label className="filter-control"><CalendarDays size={15}/><select aria-label="Date range" value={period} onChange={e=>setPeriod(+e.target.value)}><option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option></select></label><label className="filter-control"><Filter size={14}/><select aria-label="Team filter" value={owner} onChange={e=>setOwner(e.target.value)}><option value="">All team members</option>{owners.map(o=><option key={o}>{o}</option>)}</select></label><span className="live-label"><InboxDot/> Demo workspace</span></div>
   <div className="dashboard-grid dashboard-hero">
     <section className="panel performance">
@@ -52,6 +75,12 @@ export function Dashboard({go,openLead,create}:{go:(page:string)=>void;openLead:
      <div className="section-heading"><div><h2>Key metrics</h2><p>Workspace totals for this period</p></div></div>
      <div className="metric-stack-body">{cards.map(({icon:Icon,label,value,hint,good},i)=>show(widgetNames[i])&&<article className={`metric metric-tone-${i}`} key={label}><div className="metric-label"><span className="metric-icon"><Icon size={16}/></span><span><span>{label}</span><small>{hint}</small></span></div><strong>{value}{i===0&&(good?<ArrowUpRight size={13}/>:<ArrowDownRight size={13}/>)}</strong></article>)}</div>
     </section>}
+  </div>
+  <div className="business-dashboard-grid">
+   <section className="panel business-section"><div className="section-heading"><div><h2>Work to review</h2><p>Pipeline, quotation and delivery activity</p></div></div><div className="dashboard-tile-grid">{workMetrics.filter(([, ,page])=>page==='qualification'||d.modules.includes(page)).map(([label,value,page,id])=><button key={label} onClick={()=>go(page,id)}><span>{label}</span><strong>{value}</strong><ArrowRight size={14}/></button>)}</div></section>
+   <section className="panel business-section daily-brief"><div className="section-heading"><div><h2>Daily briefing</h2><p>Simulated summary from current workspace records</p></div><span className="badge">Workspace evidence</span></div><div className="business-section-body"><p><strong>{approvals.length} approvals</strong>, <strong>{overdue.length} overdue tasks</strong> and <strong>{schedule.length} appointments today</strong>.</p><p className="muted">{callRows.length} simulated calls and {qualified.length} qualified leads in the selected period.</p><div className="page-actions"><button className="button" onClick={()=>go('projects')}>Open operations</button><button className="button" onClick={onAI}>Ask about this briefing</button></div></div></section>
+   {d.modules.includes('quotes')&&<section className="panel business-section"><div className="section-heading"><div><h2>Quotation conversion</h2><p>Workflow totals for the selected period</p></div><button className="button" onClick={()=>go('quotes','approvals')}>Pending approvals</button></div><div className="business-section-body business-metric-stack">{(['Draft','Pending approval','Approved','Sent','Accepted'] as const).map((status,i)=>{const count=quotationRows.filter(q=>q.state===status).length;return <button key={status} onClick={()=>go('quotes',['drafts','approvals','approved','sent','accepted'][i])}><span>{status}</span><progress max={Math.max(1,quotationRows.length)} value={count}/><strong>{count}</strong></button>})}</div></section>}
+   <section className="panel business-section"><div className="section-heading"><div><h2>Today’s schedule</h2><p>Appointments and payment reminders</p></div><button className="button" onClick={()=>go('calendar')}>Calendar <ArrowRight size={14}/></button></div><div className="business-section-body">{[...schedule,...reminders].slice(0,5).map(task=><div className="business-list-row" key={task.id}><div><strong>{task.title}</strong><small>{task.owner} · {task.date}</small></div></div>)}{!schedule.length&&!reminders.length&&<p className="muted">No outstanding appointments or payment reminders today.</p>}</div></section>
   </div>
   <div className="dashboard-grid dashboard-middle">
     {show('Pipeline')&&<section className="panel pipeline-summary"><div className="section-heading"><div><h2>Pipeline breakdown</h2><p>Records by current stage</p></div><button className="icon-button" aria-label="Open pipeline" onClick={()=>go('deals')}><Ellipsis size={19}/></button></div><div className="pipeline-bars">{d.stages.map((stage,i)=>{const count=records.filter(l=>l.stage===stage).length;return <div key={stage}><div className="bar-label"><span><InboxDot index={i}/>{stage}</span><strong>{count}</strong></div><div className="bar-track"><div className={`bar-fill dot-${i%5}`} style={{width:`${records.length?count/records.length*100:0}%`}}/></div></div>})}</div><button className="text-link panel-link" onClick={()=>go('deals')}>View pipeline <ArrowRight size={15}/></button></section>}

@@ -18,3 +18,7 @@ The assistant and studios offer previews, auditable simulated results and human 
 - [Clay](https://www.clay.com), [Firecrawl](https://github.com/firecrawl/firecrawl), [Crawl4AI](https://github.com/unclecode/crawl4ai) and [Crawlee](https://github.com/apify/crawlee) informed research jobs and structured extraction previews.
 - [Mastra](https://github.com/mastra-ai/mastra), [AI SDK](https://github.com/vercel/ai), [CopilotKit](https://github.com/CopilotKit/CopilotKit) and [LiveKit Agents](https://github.com/livekit/agents-js) informed agent configuration, action approval and voice sessions.
 - [Activepieces](https://github.com/activepieces/activepieces), [n8n](https://n8n.io) and [Chatwoot](https://github.com/chatwoot/chatwoot) informed workflow editing and the inbox.
+
+## Business Management expansion
+
+The command centre prioritises follow-ups, consented simulated calls, quotation approval queues and project work. The primary workflow starts at a qualified customer record and finishes in an accepted quotation handover. Each material version records a snapshot of the document and its pricing inputs, while quantity, discount, tax, rounding and advance are calculated deterministically. Ten requested industry packs extend the existing registry and keep shared components across all industries.

@@ -35,3 +35,23 @@ Ten Playwright tests passed across the full route run and the separate industry-
 The inherited regression tests covered record CRUD, pipeline drops, follow-up creation, workspace isolation, CSV and viewer permissions. New checks exercised rail expansion, organisation and workspace switches, and mobile inbox, Copilot and sign-in dialogs. Strict TypeScript, lint and the production build passed. The viewport sweep covered the general-business workspace. A separate browser test applied all 11 templates and checked their lead forms and enabled catalogue labels. Cross-browser and formal assistive-technology testing remain outside this QA pass.
 
 [Desktop route review](screenshots/route-review-desktop.jpg) · [Tablet route review](screenshots/route-review-tablet.jpg) · [Mobile route review](screenshots/route-review-mobile.jpg)
+
+## Business Management expansion
+
+The local optimized build was served at http://127.0.0.1:3011 for the final test sweep.
+
+| Check | Result |
+| --- | --- |
+| Strict TypeScript, ESLint, optimized Next.js build | Passed |
+| Playwright against the compiled build | 15 passed |
+| Route sweep | 35 views × 4 sizes. Desktop 1440, laptop 1100, tablet 820 and mobile 390 px. No page errors or unintended main-view horizontal overflow. |
+| End-to-end journeys | New Interiors workspace on desktop and new Events workspace on mobile. Each creates a lead, records qualification, confirms call consent, generates and edits a quote, approves and simulates delivery, accepts in the local customer portal, and creates a project and linked tasks. |
+| Revision integrity | Interiors revised an approval candidate and compared the retained ₹5,900.00 original against the ₹7,080.00 revision before approving the new version. |
+| Pricing, templates and owner assistant | Approved a price and used it in the editor, activated a versioned template, then confirmed an owner-assistant preview and checked the created task. |
+| Additional smoke checks | Voice timer controls and edited transcript, image preview and reviewed extraction, five-file template intake, and print media without portal controls. |
+
+Reviewed rendered dashboard, route contact sheets, editor, approval, template designer, customer portal, operations, mobile voice intake, and print views. Browser QA used Chromium. Screen-reader testing, other browser engines, long-document pagination, real media and production integrations remain unverified. One development-server run hit a stale chunk during edits. The final sweep used the stable compiled build.
+
+[Dashboard](screenshots/business/dashboard.png) · [Editor](screenshots/business/quote-editor-desktop.png) · [Approval](screenshots/business/owner-approval-desktop.png) · [Mobile portal](screenshots/business/customer-portal-mobile.png) · [Print preview](screenshots/business/print-preview.png)
+
+[Desktop routes](screenshots/business/route-review-desktop.jpg) · [Laptop routes](screenshots/business/route-review-laptop.jpg) · [Tablet routes](screenshots/business/route-review-tablet.jpg) · [Mobile routes](screenshots/business/route-review-mobile.jpg)

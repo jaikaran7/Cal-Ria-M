@@ -1,0 +1,22 @@
+# Route map
+
+The workspace remains at `/` with hash navigation. Enabled modules and demo roles determine accessible destinations. The customer quote is an App Router page with separate chrome.
+
+| Workspace | Entrypoints |
+| --- | --- |
+| Overview | `#dashboard` |
+| CRM | `#leads`, `#leads/<id>`, `#deals`, `#contacts`, `#companies` |
+| Qualification | `#qualification`, `#qualification/qualified`, `#qualification/<leadId>` |
+| Telecalling | `#telecalling`, `#telecalling/call-<leadId>`, `#telecalling/<callId>`, `#voice` |
+| Quotations | `#quotes`, `#quotes/new`, `#quotes/new-<leadId>`, `#quotes/<id>` |
+| Quotation queues | `#quotes/all`, `#quotes/drafts`, `#quotes/approvals`, `#quotes/approved`, `#quotes/sent`, `#quotes/accepted`, `#quotes/rejected`, `#quotes/revisions`, `#quotes/expired`, `#quotes/history` |
+| Quotation configuration | `#quotes/templates`, `#quotes/price-books`; old editor remains at `#legacy-quotes` |
+| Customer portal | `/quote/<token>`, with local browser availability, date expiry, and customer response |
+| Operations | `#projects`, `#projects/<projectId>`, `#tasks`, `#tasks/new`, `#tasks/overdue`, `#bookings`, `#payments`, `#catalog` |
+| Calendar | `#calendar`, `#calendar/new`, `#calendar/new-<leadId>` |
+| Communications | `#inbox`, `#owner-assistant` |
+| AI Workspace | `#memory`, `#knowledge`, `#intelligence`, `#research`, `#agents`, `#automation` |
+| Analytics | `#analytics`, `#marketing` |
+| Settings | `#settings`, `#admin`, `#platform`, `#commercial`, `#security-controls` |
+
+Authentication, business setup, command search and Copilot are contextual dialogs. Quotation, calling, and operations subviews share page-level navigation. Customer portal links require the workspace data in that browser.

@@ -7,6 +7,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useCRM, templates, uid } from "./crm";
+import {getPack} from "./business/industry";
+import {extractionService, saveBusinessSettings, saveTemplate} from "./business/model";
 import "./settings.css";
 
 type Config = {
@@ -626,6 +628,10 @@ export function Auth({ onClose }: { onClose: () => void }) {
   const [account, setAccount] = useState({ name: "", email: "" });
   const [workspace, setWorkspace] = useState({ org: "", name: "", industry: initialIndustry, businessType: "Private limited company", invite: "", brandName: "" });
   const [method, setMethod] = useState("template");
+  const [segment,setSegment]=useState("");
+  const [questions,setQuestions]=useState("");
+  const [samples,setSamples]=useState<File[]>([]);
+  const [completing,setCompleting]=useState(false);
   const [description, setDescription] = useState("");
   const [modules, setModules] = useState<string[]>([]);
   const [review, setReview] = useState<Review>(() => proposal(initialIndustry));
@@ -641,17 +647,19 @@ export function Auth({ onClose }: { onClose: () => void }) {
   const nav = (next: AuthMode, nextStatus = "") => { setMode(next); setStatus(nextStatus); };
   const allModules = Array.from(new Set(Object.values(templates).flatMap(template => template.modules)));
 
-  const complete = (nextReview: Review) => {
+  const complete = async (nextReview: Review) => {
     const template = templates[workspace.industry];
     const stages = Array.from(new Set(nextReview.stages.split(",").map(item => item.trim()).filter(Boolean)));
     if (!stages.length) return setStatus("Enter at least one pipeline stage.");
     const fieldLabels = Array.from(new Set(nextReview.fieldLabels.split(",").map(item => item.trim()).filter(Boolean)));
     const fields = fieldLabels.map(label => template.fields.find(item => item.label === label) ?? { id: uid(), label, type: "text" as const, required: false });
     const invites = Array.from(new Set(workspace.invite.split(",").map(item => item.trim().toLowerCase()).filter(email => email && email !== account.email.toLowerCase())));
+    if(samples.length&&(samples.length<5||samples.length>10||samples.some(file=>!file.size||file.size>15*1024*1024||! /\.(pdf|docx|xlsx|csv|jpe?g|png)$/i.test(file.name))))return setStatus("Provide 5–10 supported, non-empty samples of at most 15 MB each, or skip this step.");
+    setCompleting(true);
     const previousId = useCRM.getState().workspaceId;
     addWorkspace(workspace.name, workspace.org, workspace.industry);
     const next = useCRM.getState();
-    if (next.workspaceId === previousId) return setStatus("Workspace creation did not complete. Try a different workspace name.");
+    if (next.workspaceId === previousId) {setCompleting(false);return setStatus("Workspace creation did not complete. Try a different workspace name.");}
     next.patch(current => ({
       ...current, modules, stages, fields,
       leads: current.leads.map(lead => ({ ...lead, stage: stages.includes(lead.stage) ? lead.stage : stages[0] })),
@@ -671,6 +679,15 @@ export function Auth({ onClose }: { onClose: () => void }) {
       }
     }));
     setRole("Admin");
+    const scope={workspaceId:next.workspaceId,organisationId:workspace.org};
+    const pack=getPack(workspace.industry);
+    const customQuestions=questions.split("\n").map(q=>q.trim()).filter(Boolean);
+    saveBusinessSettings(scope,{subIndustry:pack.segments.includes(segment)?segment:pack.segments[0],questions:customQuestions.length?customQuestions.map((label,i)=>({id:uid(),label,required:i<2})):undefined});
+    if(samples.length){
+      const result=await extractionService.extract(scope,samples);
+      saveTemplate(scope,result.template);
+    }
+    setCompleting(false);
     notify("Demo workspace created");
     nav("complete");
   };
@@ -726,9 +743,10 @@ export function Auth({ onClose }: { onClose: () => void }) {
       <div className="settings-fields">
         <label>Organisation name<input name="org" defaultValue={workspace.org} required /></label>
         <label>Workspace name<input name="workspace" defaultValue={workspace.name} required /></label>
-        <label>Industry<select aria-label="Industry" name="industry" defaultValue={workspace.industry}>{Object.entries(templates).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}</select></label>
+        <label>Industry<select aria-label="Industry" name="industry" value={workspace.industry} onChange={e=>{setWorkspace({...workspace,industry:e.target.value});setSegment("");setQuestions("")}}>{Object.entries(templates).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}</select></label>
         <label>Business type<select aria-label="Business type" name="businessType" defaultValue={workspace.businessType}><option>Private limited company</option><option>Partnership</option><option>Sole proprietor</option><option>Non-profit</option><option>Other</option></select></label>
       </div>
+      <label>Sub-industry<select aria-label="Sub-industry" value={segment||getPack(workspace.industry).segments[0]} onChange={e=>setSegment(e.target.value)}>{getPack(workspace.industry).segments.map(name=><option key={name}>{name}</option>)}</select></label>
       <label>Brand display name<input name="brandName" defaultValue={workspace.brandName} placeholder="Optional" /></label>
       <label>Invite team members<input name="invite" type="email" multiple defaultValue={workspace.invite} placeholder="Separate sample email addresses with commas" /></label>
       <div className="settings-auth-actions"><Btn onClick={() => nav("signup")}><ArrowLeft size={14} />Back</Btn><Btn submit primary>Continue<ArrowRight size={14} /></Btn></div>
@@ -755,15 +773,16 @@ export function Auth({ onClose }: { onClose: () => void }) {
       <div className="settings-auth-actions"><Btn onClick={() => nav("workspace")}><ArrowLeft size={14} />Back</Btn><Btn submit primary>{method === "ai" ? "Generate proposal" : "Review setup"}<ArrowRight size={14} /></Btn></div>
     </form>;
   } else if (mode === "review") {
-    body = <form className="settings-form" onSubmit={event => { submitData(event); complete(review); }}>
+    body = <form className="settings-form" onSubmit={event => { submitData(event); void complete(review); }}>
       <label>Pipeline stages<input required value={review.stages} onChange={event => setReview({ ...review, stages: event.target.value })} /></label>
       <label>Custom field labels<input value={review.fieldLabels} onChange={event => setReview({ ...review, fieldLabels: event.target.value })} /></label>
       <label>Suggested agents<textarea className="settings-compact-textarea" rows={2} value={review.agents} onChange={event => setReview({ ...review, agents: event.target.value })} /></label>
       <label>Follow-up rule<textarea value={review.followUp} onChange={event => setReview({ ...review, followUp: event.target.value })} /></label>
       <label>Communication template<textarea value={review.reply} onChange={event => setReview({ ...review, reply: event.target.value })} /></label>
       <details><summary>Enabled modules</summary><div className="settings-fields">{allModules.map(item => <CheckField key={item} checked={modules.includes(item) || coreModules.includes(item)} disabled={coreModules.includes(item)} onChange={on => setModules(toggleItem(modules, item, on))}>{moduleLabel(item)}</CheckField>)}</div></details>
+      <details><summary>Qualification and quotation setup</summary><label>Qualification questions · optional override<textarea rows={4} value={questions} onChange={e=>setQuestions(e.target.value)} placeholder={getPack(workspace.industry).questions.map(q=>q.label).join("\n")}/></label><label>Existing quotation samples · optional<input type="file" multiple accept=".pdf,.docx,.xlsx,.csv,.jpg,.jpeg,.png" onChange={e=>setSamples(Array.from(e.target.files??[]))}/></label><p className="settings-muted">Upload 5–10 examples to create a layout draft. Review and approve prices after setup.</p></details>
       <details><summary>Dashboard metrics</summary><div className="settings-fields">{widgets.map(item => <CheckField key={item} checked={review.dashboards.includes(item)} onChange={on => setReview({ ...review, dashboards: toggleItem(review.dashboards, item, on) })}>{item}</CheckField>)}</div></details>
-      <div className="settings-auth-actions"><Btn onClick={() => nav("configuration")}><ArrowLeft size={14} />Back</Btn><Btn submit primary>Create workspace<Check size={14} /></Btn></div>
+      <div className="settings-auth-actions"><Btn onClick={() => nav("configuration")}><ArrowLeft size={14} />Back</Btn><Btn submit primary disabled={completing}>Create workspace<Check size={14} /></Btn></div>
     </form>;
   } else {
     body = <div className="settings-stack">
@@ -779,6 +798,7 @@ export function Auth({ onClose }: { onClose: () => void }) {
         <div className="settings-auth-brand"><span><Building2 size={16} /></span>Cal-Ria-M</div>
         <button type="button" className="settings-text-btn" onClick={onClose}>Return to demo</button>
       </div>
+      {["workspace","configuration","review","complete"].includes(mode)&&<div className="onboarding-progress"><progress aria-label="Onboarding progress" max={4} value={["workspace","configuration","review","complete"].indexOf(mode)+1}/><small>Step {["workspace","configuration","review","complete"].indexOf(mode)+1} of 4</small></div>}
       <section className="settings-section">
         <header><h1 ref={heading} tabIndex={-1} id="settings-auth-title">{authCopy[mode].title}</h1><p className="settings-muted">{authCopy[mode].description}</p></header>
         <div className="settings-section-body">

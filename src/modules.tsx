@@ -376,8 +376,8 @@ const columns: Record<string, string[]> = {
   payments: ["booking", "date", "amount", "method", "status"], marketing: ["source", "amount", "leads", "qualified", "conversions", "status"]
 };
 
-function OperationalPage({ page, title, itemName, people, owners, data, update, openLead, notify, readOnly, customFields }: {
-  page: string; title: string; itemName: string; people: Person[]; owners: string[]; data: OpsData; readOnly: boolean; customFields: Field[];
+function OperationalPage({ page, route, title, itemName, people, owners, data, update, openLead, notify, readOnly, customFields }: {
+  page: string; route: string; title: string; itemName: string; people: Person[]; owners: string[]; data: OpsData; readOnly: boolean; customFields: Field[];
   update: (collection: string, change: (rows: LocalRecord[]) => LocalRecord[]) => void; openLead: (id: string) => void; notify: (message: string) => void;
 }) {
   const collection = page === "calendar" ? "tasks" : page;
@@ -386,7 +386,7 @@ function OperationalPage({ page, title, itemName, people, owners, data, update, 
   const [scope, setScope] = useState("All tasks");
   const [part, setPart] = useState(0);
   const [sort, setSort] = useState({ field: "title", ascending: true });
-  const [editing, setEditing] = useState<LocalRecord>();
+  const [editing, setEditing] = useState<LocalRecord|undefined>(()=>route.startsWith("new")&&!readOnly?record(uid(),"",{date:day(),kind:page==="calendar"?"Appointment":"Task",customer:route.startsWith("new-")?route.slice(4):""}):undefined);
   const [viewId, setViewId] = useState("");
   const [deleteId, setDeleteId] = useState("");
   const [period, setPeriod] = useState("30");
@@ -402,7 +402,7 @@ function OperationalPage({ page, title, itemName, people, owners, data, update, 
   const campaigns = data.marketing.filter(row => !period || (row.date >= day(-Number(period)) && row.date <= day()));
   const previousCampaigns = period ? data.marketing.filter(row => row.date >= day(-2 * Number(period)) && row.date < day(-Number(period))) : [];
   const filters = [...new Set(rows.map(row => row.status).filter(Boolean))];
-  const visible = rows.filter(row => (!filter || row.status === filter) && (scope === "All tasks" || (scope === "My tasks" ? row.owner === owners[0] : row.owner !== owners[0])) &&
+  const visible = rows.filter(row => (route!=="overdue"||row.status!=="Done"&&row.date<day()) && (!filter || row.status === filter) && (scope === "All tasks" || (scope === "My tasks" ? row.owner === owners[0] : row.owner !== owners[0])) &&
     (page !== "marketing" || !period || campaigns.some(campaign => campaign.id === row.id)) &&
     (!query || Object.values(row).some(value => value?.toLowerCase().includes(query.trim().toLowerCase()))));
   const raw = (row: LocalRecord, key: string) => {
@@ -481,7 +481,7 @@ function OperationalPage({ page, title, itemName, people, owners, data, update, 
   </section>;
 }
 
-export function Modules({ page, openLead }: { page: string; openLead: (id: string) => void }) {
+export function Modules({ page, route="", openLead }: { page: string; route?: string; openLead: (id: string) => void }) {
   const { workspaceId, workspaces, db, role, patch, notify } = useCRM();
   const workspace = workspaces.find(item => item.id === workspaceId);
   const source = db[workspaceId];
@@ -514,5 +514,5 @@ export function Modules({ page, openLead }: { page: string; openLead: (id: strin
     <header className="op-title"><div><h1>{title}</h1><p>{descriptions.inbox}</p></div><Status value="Simulation"/></header>
     <ConversationInbox data={data} update={update} people={people} owners={owners} notify={notify} openLead={openLead} readOnly={readOnly}/>
   </section>;
-  return <OperationalPage key={workspaceId + page + industry} page={page} title={title} itemName={itemName} people={people} owners={owners} data={data} update={update} openLead={openLead} notify={notify} customFields={customFields} readOnly={readOnly}/>;
+  return <OperationalPage key={workspaceId + page + industry} page={page} route={route} title={title} itemName={itemName} people={people} owners={owners} data={data} update={update} openLead={openLead} notify={notify} customFields={customFields} readOnly={readOnly}/>;
 }

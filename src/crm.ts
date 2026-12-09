@@ -21,10 +21,14 @@ export const templates:Record<string,Template> = {
   auto:template('Automobile','Vehicle enquiry','Sales order','Vehicles','Reservations','Test drives',['New enquiry','Test drive','Quote sent','Finance','Delivered'],['Preferred vehicle','Test drive date'],['Vehicle enquiries','Order pipeline']),
   interiors:template('Interior design','Client enquiry','Design project','Services','Projects','Consultations',['New enquiry','Consultation','Measurement','Proposal','Signed'],['Property type','Measurement date','Design brief'],['Client enquiries','Project pipeline']),
   services:template('IT & professional services','Prospect','Engagement','Service catalogue','Contracts','Discovery meetings',['New prospect','Discovery','Scoping','Proposal','Contracted'],['Service requirement','Discovery date'],['Prospects','Engagement pipeline']),
-  health:template('Healthcare','Service enquiry','Service request','Services','Appointments','Appointments',['New request','Contacted','Scheduled','Confirmed','Completed'],['Service requested','Appointment date'],['Service enquiries','Service pipeline'],moduleIds.filter(id=>!['quotes','marketing'].includes(id))),
+  health:template('Healthcare','Service enquiry','Service request','Services','Appointments','Appointments',['New request','Contacted','Scheduled','Confirmed','Completed'],['Service requested','Appointment date'],['Service enquiries','Service pipeline'],moduleIds.filter(id=>id!=='marketing')),
   retail:template('Retail','Customer enquiry','Order','Products','Reservations','Consultations',['New enquiry','Contacted','Quoted','Payment pending','Fulfilled'],['Product interest','Delivery date'],['Customer enquiries','Order pipeline']),
   travel:template('Travel','Trip enquiry','Itinerary','Packages','Reservations','Trip planning',['New enquiry','Planning','Itinerary sent','Deposit due','Confirmed'],['Destination','Departure date'],['Trip enquiries','Itinerary pipeline']),
   recruitment:template('Recruitment','Candidate','Placement','Open roles','Placements','Interviews',['New candidate','Screening','Interview','Offer','Placed'],['Target role','Interview date'],['Candidates','Placement pipeline'],moduleIds.filter(id=>id!=='catalog')),
+  finance:template('Finance administration','Service enquiry','Service request','Services','Service bookings','Consultations',['New enquiry','Contacted','Documents requested','Review scheduled','Completed'],['Service requested','Preferred contact date'],['Service enquiries','Service pipeline']),
+  security:template('Security installation','Installation enquiry','Installation opportunity','Equipment','Installations','Site surveys',['New enquiry','Site survey','Scoped','Quoted','Scheduled'],['Installation location','Survey date'],['Installation enquiries','Installation pipeline']),
+  events:template('Events','Event enquiry','Event opportunity','Event services','Event projects','Venue visits',['New enquiry','Briefing','Venue selected','Quoted','Confirmed'],['Event type','Event date'],['Event enquiries','Event pipeline']),
+  creative:template('Creative services','Creative enquiry','Production opportunity','Creative services','Productions','Briefings',['New enquiry','Briefing','Scoped','Quoted','Confirmed'],['Deliverable','Delivery date'],['Creative enquiries','Production pipeline']),
   custom:template('Custom business','Record','Opportunity','Offerings','Orders','Appointments',['Incoming','In progress','Review','Approved','Complete'],['Requirement','Target date'],['Incoming records','Opportunity pipeline']),
 }
 export const owners=['Aarav Mehta','Priya Sharma','Neha Reddy','Vihaan Patel']
@@ -33,6 +37,7 @@ const people=['Ananya Rao','Rahul Desai','Kavya Menon','Rohan Iyer','Meera Shah'
 const intakeDays=[0,0.5,1,1.6,2.5,3,3.4,4,4.5,5,6,7,8,9,10,11,13,17,17.5,18,19,21,23,26]
 const companies=['Aster & Co.','Bluepeak Systems','Meridian Labs','Solstice Advisory','Evergreen Ventures','Terraworks','Cedarline Studio','Nexora Technologies']
 const workspaces:Workspace[]=[{id:'hq',name:'Sales workspace',org:'Caliberont Technologies',industry:'general'},{id:'habitat',name:'Hyderabad sales',org:'Habitat Collective',industry:'real'},{id:'academy',name:'Admissions desk',org:'Meridian Academy',industry:'education'}]
+export const isSeedWorkspace=(id:string)=>workspaces.some(w=>w.id===id)
 const sampleRequirements:Record<string,string[]> = {
  general:['Vendor consolidation','Quarterly support','New branch rollout'],
  real:['Kokapet','Nallagandla','Gachibowli'],
@@ -47,7 +52,7 @@ const sampleRequirements:Record<string,string[]> = {
  custom:['Initial assessment','Standard offering','Ongoing support']
 }
 function initial(workspace:Workspace,seed=true):WorkspaceData {
-  const t=templates[workspace.industry], requirements=sampleRequirements[workspace.industry]
+  const t=templates[workspace.industry], requirements=sampleRequirements[workspace.industry]??sampleRequirements.custom
   const stamp=Date.now()
   const leads:Lead[]=seed?people.map((name,i)=>{
     const created=new Date(stamp-intakeDays[i]*86400000).toISOString()
@@ -61,7 +66,7 @@ function initial(workspace:Workspace,seed=true):WorkspaceData {
   }):[]
   return {leads,stages:[...t.stages],fields:t.fields,modules:[...t.modules],extra:{}}
 }
-type State = {workspaceId:string;workspaces:Workspace[];db:Record<string,WorkspaceData>;role:string;theme:'light'|'dark';notifications:{id:string;message:string;read:boolean}[];patch:(fn:(d:WorkspaceData)=>WorkspaceData)=>void;notify:(message:string)=>void;readNotifications:()=>void;switchWorkspace:(id:string)=>void;changeIndustry:(id:string)=>void;addWorkspace:(name:string,org:string,industry:string)=>void;setRole:(role:string)=>void;toggleTheme:()=>void}
+type State = {workspaceId:string;workspaces:Workspace[];db:Record<string,WorkspaceData>;role:string;theme:'light'|'dark';notifications:{id:string;message:string;read:boolean}[];patch:(fn:(d:WorkspaceData)=>WorkspaceData)=>void;notify:(message:string)=>void;readNotifications:()=>void;switchWorkspace:(id:string)=>void;changeIndustry:(id:string)=>void;addWorkspace:(name:string,org:string,industry:string)=>void;setRole:(role:string)=>void;toggleTheme:()=>void;resetWorkspace:()=>void}
 export const useCRM=create<State>()(persist((set)=>({
  workspaceId:'hq',workspaces,db:Object.fromEntries(workspaces.map(w=>[w.id,initial(w)])),role:'Owner',theme:'light',notifications:[{id:'intro',message:'Your sales workspace is ready to explore.',read:false}],
  patch:fn=>set(s=>({db:{...s.db,[s.workspaceId]:fn(s.db[s.workspaceId])}})),
@@ -77,6 +82,11 @@ export const useCRM=create<State>()(persist((set)=>({
  addWorkspace:(name,org,industry)=>set(s=>{
    const w={id:uid(),name,org,industry:templates[industry]?industry:'general'}
    return {workspaces:[...s.workspaces,w],workspaceId:w.id,db:{...s.db,[w.id]:initial(w,false)}}
+ }),
+ resetWorkspace:()=>set(s=>{
+  const w=s.workspaces.find(w=>w.id===s.workspaceId)
+  if(!w||!['Owner','Admin','Super Admin'].includes(s.role))return s
+  return {db:{...s.db,[w.id]:initial(w,workspaces.some(item=>item.id===w.id))}}
  }),
  setRole:role=>set({role}),toggleTheme:()=>set(s=>({theme:s.theme==='light'?'dark':'light'}))
 }),{name:'cal-ria-workspaces-v1',skipHydration:true}))

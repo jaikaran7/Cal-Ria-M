@@ -10,16 +10,31 @@ const WorkspaceSettings = dynamic(()=>import('./settings').then(m=>m.Settings),{
 const Auth = dynamic(()=>import('./settings').then(m=>m.Auth),{loading})
 const Copilot = dynamic(()=>import('./studios').then(m=>m.Copilot),{loading})
 const Studios = dynamic(()=>import('./studios').then(m=>m.Studios),{loading})
+const Quotations=dynamic(()=>import('./business/quotations').then(m=>m.Quotations),{loading})
+const QualificationWorkspace=dynamic(()=>import('./business/workspaces').then(m=>m.QualificationWorkspace),{loading})
+const Telecalling=dynamic(()=>import('./business/workspaces').then(m=>m.Telecalling),{loading})
+const Projects=dynamic(()=>import('./business/workspaces').then(m=>m.Projects),{loading})
+const OwnerAssistant=dynamic(()=>import('./business/workspaces').then(m=>m.OwnerAssistant),{loading})
+const BusinessMemory=dynamic(()=>import('./business/workspaces').then(m=>m.BusinessMemory),{loading})
+const SecurityControls=dynamic(()=>import('./business/workspaces').then(m=>m.SecurityControls),{loading})
+const Commercial=dynamic(()=>import('./business/workspaces').then(m=>m.Commercial),{loading})
 const Modules = dynamic(()=>import('./modules').then(m=>m.Modules),{loading})
 
 const navigation=[
- {name:'WORKSPACE',items:[['dashboard','Overview',LayoutDashboard],['leads','Leads',Users],['deals','Pipelines',GitBranch],['contacts','Contacts',Contact],['companies','Companies',Building2],['tasks','Tasks',ListTodo],['calendar','Calendar',CalendarDays]]},
- {name:'OPERATIONS',items:[['inbox','Inbox',Inbox],['catalog','Catalogue',Box],['quotes','Quotations',FileText],['bookings','Bookings',CalendarDays],['payments','Payments',CircleDollarSign],['marketing','Marketing',Activity],['analytics','Analytics',ChartNoAxesCombined]]},
- {name:'AI & AUTOMATION',items:[['intelligence','Lead intelligence',ShieldCheck],['research','Research studio',FlaskConical],['agents','Agent studio',SlidersHorizontal],['voice','Voice studio',AudioLines],['automation','Automations',Workflow],['knowledge','Knowledge base',BookOpen]]},
+ {name:'OVERVIEW',items:[['dashboard','Overview',LayoutDashboard]]},
+ {name:'CRM',items:[['leads','Leads',Users],['qualification','Qualification',Check],['deals','Pipelines',GitBranch],['contacts','Contacts',Contact],['companies','Companies',Building2]]},
+ {name:'TELECALLING',items:[['telecalling','Telecalling',AudioLines],['voice','Voice studio',SlidersHorizontal]]},
+ {name:'QUOTATIONS',items:[['quotes','Quotations',FileText],['legacy-quotes','Previous quotation workspace',BookOpen]]},
+ {name:'OPERATIONS',items:[['projects','Operations',Box],['tasks','Tasks',ListTodo],['catalog','Catalogue',Box],['bookings','Bookings',CalendarDays],['payments','Payments',CircleDollarSign]]},
+ {name:'COMMUNICATIONS',items:[['inbox','Inbox',Inbox],['owner-assistant','WhatsApp owner assistant',MessageSquareText]]},
+ {name:'CALENDAR',items:[['calendar','Calendar',CalendarDays]]},
+ {name:'AI WORKSPACE',items:[['memory','AI workspace',BookOpen],['intelligence','Lead intelligence',ShieldCheck],['research','Research studio',FlaskConical],['agents','Agent studio',SlidersHorizontal],['automation','Automations',Workflow],['knowledge','Knowledge base',BookOpen]]},
+ {name:'ANALYTICS',items:[['analytics','Analytics',ChartNoAxesCombined],['marketing','Marketing',Activity]]},
 ] as const
+const parentModule:Record<string,string>={qualification:'leads',telecalling:'voice',projects:'tasks','owner-assistant':'inbox',memory:'knowledge','legacy-quotes':'quotes'}
 const studios=['intelligence','research','agents','voice','automation','knowledge']
 const settings=['settings','admin','platform']
-const administrativePages=[{id:'settings',label:'Workspace settings',icon:Settings},{id:'admin',label:'Administration',icon:Building2},{id:'platform',label:'Platform admin',icon:ShieldCheck}]
+const administrativePages=[{id:'settings',label:'Workspace settings',icon:Settings},{id:'admin',label:'Administration',icon:Building2},{id:'platform',label:'Platform admin',icon:ShieldCheck},{id:'commercial',label:'Subscription and usage',icon:CircleDollarSign},{id:'security-controls',label:'Security and data',icon:ShieldCheck}]
 type MenuId='workspace'|'notifications'|'profile'|'create'|'recent'|'help'|''
 function readRoute(){const [page,record]=window.location.hash.slice(1).split('/');return {page:page||'dashboard',record:record||''}}
 export function Shell(){
@@ -63,9 +78,11 @@ export function Shell(){
  const labels:Record<string,string>={leads:plural(t.lead),deals:t.deal==='Deal'?'Pipelines':`${t.deal} pipeline`,catalog:t.catalog,bookings:t.booking,calendar:t.appointment==='Meetings'?'Calendar':t.appointment}
  const canAdmin=!['Member','Sales executive','Viewer','Agent','Executive'].includes(role)
  const canPlatform=/owner|super|platform/i.test(role)
- const activeNavigation=navigation.map(group=>({...group,items:group.items.filter(([id])=>id==='dashboard'||((d.modules.includes(id)||id==='leads')&&(!['Viewer','Agent'].includes(role)||!['automation','agents','marketing'].includes(id))))}))
- const links=[...activeNavigation.flatMap(g=>g.items.map(([id,label,icon])=>({id,label:config?.navAliases?.[id]||labels[id]||label,icon}))),...administrativePages.filter(p=>p.id==='settings'||(p.id==='admin'&&canAdmin)||(p.id==='platform'&&canPlatform))]
- const pinned=['dashboard','leads','deals','contacts','tasks','calendar','inbox']
+ const activeNavigation=navigation.map(group=>({...group,items:group.items.filter(([id])=>id==='dashboard'||((d.modules.includes(parentModule[id]??id)||['leads','qualification'].includes(id))&&(!['Viewer','Agent'].includes(role)||!['automation','agents','marketing'].includes(id))))}))
+ const links=[...activeNavigation.flatMap(g=>g.items.map(([id,label,icon])=>({id,label:config?.navAliases?.[id]||labels[id]||label,icon}))),...administrativePages.filter(p=>p.id==='settings'||(['admin','commercial','security-controls'].includes(p.id)&&canAdmin)||(p.id==='platform'&&canPlatform))]
+ const pinned=['dashboard','leads','telecalling','quotes','projects','inbox','calendar','memory','analytics']
+ const shortcuts=['deals','contacts','tasks']
+ const context=activeNavigation.find(g=>g.items.some(([id])=>id===page))
  const visiblePage=links.some(l=>l.id===page)?page:'dashboard'
  const title=links.find(l=>l.id===visiblePage)?.label??'Overview'
  const go=(id:string,recordId='')=>{
@@ -86,6 +103,7 @@ export function Shell(){
  const switchWorkspace=(id:string)=>{state.switchWorkspace(id);setAi(false);go('dashboard')}
  const chooseOrg=(org:string)=>{const target=workspaces.find(x=>x.org===org);if(target)switchWorkspace(target.id)}
  const matchLinks=links.filter(l=>l.label.toLowerCase().includes(query.toLowerCase())).slice(0,8)
+ const matchQuotes=query?(d.extra.business as {quotes?:{id:string;number:string;versions:{draft:{title:string;customer:string}}[]}[]}|undefined)?.quotes?.filter(q=>[q.number,q.versions.at(-1)?.draft.title,q.versions.at(-1)?.draft.customer].join(' ').toLowerCase().includes(query.toLowerCase())).slice(0,5)??[]:[]
  const matchLeads=query?d.leads.filter(l=>[l.name,l.company,l.email].join(' ').toLowerCase().includes(query.toLowerCase())).slice(0,6):[]
  if(!hydrated)return <div className="boot"><span className="brand-mark"><Grid2X2 size={19}/></span><strong>Cal-Ria-M</strong><span>Loading workspace…</span></div>
  return <div className={`app-shell ${compact?'sidebar-compact':''}`}>
@@ -95,7 +113,7 @@ export function Shell(){
    <nav className="sidebar-nav" aria-label="Main navigation">
     {activeNavigation.map(group=><div className="nav-group" key={group.name}><div className="nav-label">{group.name}</div>{group.items.map(([id,label,Icon])=>{
      const name=config?.navAliases?.[id]||labels[id]||label
-     return <button className={`nav-item ${visiblePage===id?'active':''} ${pinned.includes(id)?'rail-pinned':'rail-secondary'}`} key={id} aria-label={name} data-tip={name} aria-current={visiblePage===id?'page':undefined} onClick={()=>go(id)}><Icon size={18}/><span>{name}</span>{id==='inbox'&&<i/>}</button>
+     return <button className={`nav-item ${visiblePage===id||pinned.includes(id)&&compact&&context?.items[0]?.[0]===id?'active':''} ${pinned.includes(id)?'rail-pinned':shortcuts.includes(id)?'rail-shortcut':'rail-secondary'}`} key={id} aria-label={name} data-tip={id==='leads'?'CRM':id==='inbox'?'Communications':name} aria-current={visiblePage===id?'page':undefined} onClick={()=>go(id)}><Icon size={18}/><span>{name}</span>{id==='inbox'&&<i/>}</button>
     })}</div>)}
    </nav>
    <div className="sidebar-footer">
@@ -114,7 +132,7 @@ export function Shell(){
 <div className="crumbs" aria-label="Current location"><ChevronRight size={13}/><span>{title}</span>{lead&&<><ChevronRight size={13}/><span>{lead.name}</span></>}</div></div>
      <div className="top-actions">
       <button className="search-trigger" onClick={openSearch} aria-label="Search and command palette"><Search size={16}/><span>Search anything…</span><kbd>⌘ K</kbd></button>
-      <div className="top-pop" data-popover><button className="icon-button" title="Quick create" aria-label="Quick create" aria-expanded={menu==='create'} onClick={()=>toggleMenu('create')}><Plus size={20}/></button>{menu==='create'&&<div className="popup"><div className="popup-label">Quick create</div><button onClick={openCreate}><Users size={16}/> New {t.lead.toLowerCase()}</button><button onClick={()=>go('tasks')}><ListTodo size={16}/> Open tasks</button><button onClick={()=>go('quotes')}><FileText size={16}/> Open quotations</button></div>}</div>
+      <div className="top-pop" data-popover><button className="icon-button" title="Quick create" aria-label="Quick create" aria-expanded={menu==='create'} onClick={()=>toggleMenu('create')}><Plus size={20}/></button>{menu==='create'&&<div className="popup"><div className="popup-label">Quick create</div><button onClick={openCreate}><Users size={16}/> New {t.lead.toLowerCase()}</button><button onClick={()=>go('tasks','new')}><ListTodo size={16}/> Create task</button><button onClick={()=>go('quotes','new')}><FileText size={16}/> Create quotation</button><button onClick={()=>go('calendar','new')}><CalendarDays size={16}/> Schedule appointment</button></div>}</div>
       <div className="top-pop recent-control" data-popover><button className="icon-button" title="Recent records and favourites" aria-label="Recent records and favourites" onClick={()=>toggleMenu('recent')}><Star size={18}/></button>{menu==='recent'&&<div className="popup"><div className="popup-label">Favourites</div>{favs.length?d.leads.filter(l=>favs.includes(l.id)).map(l=><button key={l.id} onClick={()=>openLead(l.id)}><Star size={14}/>{l.name}</button>):<p>No favourites yet.</p>}<div className="popup-label">Recent records</div>{recent.length?recent.map(id=>d.leads.find(l=>l.id===id)).map(l=>l&&<button key={l.id} onClick={()=>openLead(l.id)}><Users size={14}/>{l.name}</button>):<p>No recent records yet.</p>}</div>}</div>
       <div className="top-pop" data-popover><button className="icon-button bell" title="Notifications" aria-label="Notifications" aria-expanded={menu==='notifications'} onClick={()=>toggleMenu('notifications')}><Bell size={18}/>{notifications.some(n=>!n.read)&&<i/>}</button>{menu==='notifications'&&<div className="popup notice-popup"><div className="popup-label">Notifications <button className="text-link" onClick={state.readNotifications}>Mark all read</button></div>{notifications.map(n=><p key={n.id} className={!n.read?'unread':''}>{n.message}</p>)}</div>}</div>
       <button className="button copilot-trigger" aria-label="Open Copilot" aria-pressed={ai} onClick={()=>setAi(!ai)}><MessageSquareText size={16}/><span>Copilot</span></button>
@@ -122,10 +140,12 @@ export function Shell(){
      </div>
    </header>
    <main id="main-content" className="main"><div className="content" key={w.id}>
-    {visiblePage==='dashboard'?<Dashboard go={go} openLead={openLead} create={openCreate}/>:visiblePage==='leads'||visiblePage==='deals'?(record?<RecordDetail key={record} id={record} onClose={()=>go('leads')} onEdit={()=>setEditor('edit')} onAI={()=>setAi(true)} onFavourite={updateFavourite} favourite={favs.includes(record)}/>:<Records key={visiblePage} deals={visiblePage==='deals'} openLead={openLead} create={openCreate}/>):settings.includes(visiblePage)?<WorkspaceSettings key={visiblePage} page={visiblePage}/>:studios.includes(visiblePage)?<Studios key={visiblePage} page={visiblePage}/>:<Modules key={visiblePage} page={visiblePage} openLead={openLead}/>}
+    {context&&context.items.length>1&&<nav className="context-navigation" aria-label="Contextual navigation">{context.items.map(([id,label,Icon])=><button type="button" key={id} aria-current={visiblePage===id?'page':undefined} onClick={()=>go(id)}><Icon size={14}/>{config?.navAliases?.[id]||labels[id]||label}</button>)}</nav>}
+    {['settings','admin','commercial','platform','security-controls'].includes(visiblePage)&&<nav className="context-navigation" aria-label="Settings navigation">{administrativePages.filter(p=>links.some(l=>l.id===p.id)).map(p=><button key={p.id} aria-current={visiblePage===p.id?'page':undefined} onClick={()=>go(p.id)}><p.icon size={14}/>{p.label}</button>)}</nav>}
+    {visiblePage==='dashboard'?<Dashboard go={go} openLead={openLead} create={openCreate} onAI={()=>setAi(true)}/>:visiblePage==='leads'||visiblePage==='deals'?(record?<RecordDetail key={record} id={record} onClose={()=>go('leads')} onEdit={()=>setEditor('edit')} onAI={()=>setAi(true)} onFavourite={updateFavourite} favourite={favs.includes(record)}/>:<Records key={visiblePage} deals={visiblePage==='deals'} openLead={openLead} create={openCreate}/>):visiblePage==='quotes'?<Quotations key={record} route={record} openLead={openLead}/>:visiblePage==='qualification'?<QualificationWorkspace key={record} route={record} openLead={openLead}/>:visiblePage==='telecalling'?<Telecalling key={record} route={record} openLead={openLead}/>:visiblePage==='projects'?<Projects route={record}/>:visiblePage==='owner-assistant'?<OwnerAssistant/>:visiblePage==='memory'?<BusinessMemory/>:visiblePage==='commercial'?<Commercial/>:visiblePage==='security-controls'?<SecurityControls/>:settings.includes(visiblePage)?<WorkspaceSettings key={visiblePage} page={visiblePage}/>:studios.includes(visiblePage)?<Studios key={visiblePage} page={visiblePage}/>:<Modules key={visiblePage+record} page={visiblePage==='legacy-quotes'?'quotes':visiblePage} route={record} openLead={openLead}/>}
    </div></main>
   </div>
-  {search&&<Dialog title="Search workspace" onClose={()=>setSearch(false)}><div className="command-search"><Search size={19}/><input autoFocus aria-label="Search pages and records" placeholder="Search pages and records…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){if(matchLeads[0])openLead(matchLeads[0].id);else if(matchLinks[0])go(matchLinks[0].id)}}}/></div><div className="command-results">{matchLeads.length>0&&<><div className="popup-label">Records</div>{matchLeads.map(l=><button key={l.id} onClick={()=>openLead(l.id)}><Avatar name={l.name}/>{l.name}<small>{l.company}</small></button>)}</>}{matchLinks.length>0&&<><div className="popup-label">Pages</div>{matchLinks.map(({id,label,icon:Icon})=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{label}<ChevronRight size={14}/></button>)}</>}{!(matchLinks.length||matchLeads.length)&&<p className="empty-state">No matching pages or records.</p>}</div></Dialog>}
+  {search&&<Dialog title="Search workspace" onClose={()=>setSearch(false)}><div className="command-search"><Search size={19}/><input autoFocus aria-label="Search pages and records" placeholder="Search pages and records…" value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){if(matchLeads[0])openLead(matchLeads[0].id);else if(matchQuotes[0])go('quotes',matchQuotes[0].id);else if(matchLinks[0])go(matchLinks[0].id)}}}/></div><div className="command-results">{matchLeads.length>0&&<><div className="popup-label">Records</div>{matchLeads.map(l=><button key={l.id} onClick={()=>openLead(l.id)}><Avatar name={l.name}/>{l.name}<small>{l.company}</small></button>)}</>}{matchQuotes.length>0&&<><div className="popup-label">Quotations</div>{matchQuotes.map(q=><button key={q.id} onClick={()=>go('quotes',q.id)}><FileText size={16}/>{q.versions.at(-1)?.draft.title}<small>{q.number}</small></button>)}</>}{matchLinks.length>0&&<><div className="popup-label">Pages</div>{matchLinks.map(({id,label,icon:Icon})=><button key={id} onClick={()=>go(id)}><Icon size={17}/>{label}<ChevronRight size={14}/></button>)}</>}{!(matchLinks.length||matchLeads.length||matchQuotes.length)&&<p className="empty-state">No matching pages or records.</p>}</div></Dialog>}
   {menu==='help'&&<Dialog title="Keyboard shortcuts" onClose={()=>setMenu('')}><div className="dialog-form shortcuts"><p><Command size={16}/> Open search <kbd>⌘ / Ctrl + K</kbd></p><p>Close menus and dialogs <kbd>Esc</kbd></p><p>Open selected search result <kbd>Enter</kbd></p></div></Dialog>}
   {editor&&<LeadEditor record={editor==='edit'?lead:undefined} onClose={()=>setEditor('')} onSave={id=>{setEditor('');openLead(id)}}/>}
   {auth&&<Auth onClose={()=>{setAuth(false);go('dashboard')}}/>}

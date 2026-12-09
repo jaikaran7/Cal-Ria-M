@@ -6,3 +6,5 @@ test-results/
 
 .next-build/
 next-env.d.ts
+
+.next-business-dev/

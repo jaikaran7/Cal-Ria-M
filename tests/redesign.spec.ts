@@ -7,9 +7,12 @@ const routes = [
  ['payments','Payments'], ['marketing','Marketing'], ['analytics','Analytics'],
  ['intelligence','Lead intelligence'], ['research','Research studio'], ['agents','Agent studio'],
  ['voice','Voice studio'], ['automation','Automation studio'], ['knowledge','Knowledge base'],
- ['settings','Settings'], ['admin','Administration'], ['platform','Platform administration']
+ ['qualification','Lead qualification'], ['telecalling','Telecalling'], ['quotes/new','Create quotation'],
+ ['quotes/templates','Quotation templates'], ['quotes/price-books','Price books'], ['quotes/approvals','Quotations'],
+ ['projects','Operations'], ['owner-assistant','WhatsApp owner assistant'], ['memory','Business memory'],
+ ['commercial','Subscription and usage'], ['security-controls','Security and data'], ['settings','Settings'], ['admin','Administration'], ['platform','Platform administration']
 ]
-const viewports=[['desktop',1440,1000],['tablet',820,1000],['mobile',390,844]] as const
+const viewports=[['desktop',1440,1000],['laptop',1100,780],['tablet',820,1000],['mobile',390,844]] as const
 
 for(const [device,width,height] of viewports){
  test(`all CRM views render on ${device}`,async({page},info)=>{

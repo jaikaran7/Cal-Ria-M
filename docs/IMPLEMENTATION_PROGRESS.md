@@ -15,3 +15,13 @@
 - Add complete per-industry fixtures and operational models, including property inventory, education fee policies and recruitment stages tied to open roles.
 - Extend research scheduling, knowledge processing, voice media, agent execution, attachment storage, and automated follow-up recurrence beyond local simulation.
 - Broaden cross-module relations and analytics beyond the seeded examples. Add server pagination and exports with complete import field mapping.
+
+## Business Management milestone
+
+- Reorganised navigation by business pillar and extended the dashboard with quick actions, approvals, quote value and operational priorities.
+- Implemented qualification, multilingual calling simulation, quote intake/editor, price-book review, template designer, immutable revisions, approvals, local portal and operational handover.
+- Connected accepted versions to projects and delivery/payment reminder tasks. Added owner-assistant previews, approved source directory, subscription/usage and policy controls.
+- Extended onboarding and the shared industry registry while retaining the old quotation editor and other existing workspaces.
+- Added two end-to-end journeys and durable integration boundaries for backend and AI work.
+
+See [requirement coverage](REQUIREMENT_COVERAGE.md) for incomplete areas, [routes](ROUTE_MAP.md) for entrypoints, and [frontend contracts](FRONTEND_API_CONTRACTS.md) for backend handover.
